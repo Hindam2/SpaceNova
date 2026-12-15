@@ -51,12 +51,14 @@ cannot hold for long.
 
 ## Order
 
+Storage comes before the scheduler, because a scheduled run needs somewhere to put its data.
+
 | Step | Task | What I build | Done when |
 | --- | --- | --- | --- |
 | 1 | 1 | One adapter per provider with the same shape: `fetch`, `validate`, `normalise` | Each recorded sample becomes records in the C.3 shapes |
 | 2 | 2 | A schema per provider and the TLE checksum | A corrupted sample is rejected without touching stored data |
-| 3 | 3 | Runs, a rate limit and retries per source, health | Health shows last success, last failure, failures in a day and latency |
-| 4 | 4 | Objects, element-set history, provenance, cache entries | The ISS history grows run by run |
+| 3 | 4 | Objects, element-set history, provenance, cache entries | The ISS history grows run by run |
+| 4 | 3 | Runs, a rate limit and retries per source, health | Health shows last success, last failure, failures in a day and latency |
 | 5 | 5 | Degraded mode | Past its time to live data carries a banner; past the limit it is not served |
 | 6 | 6 | The read routes the public screens need | They answer like the fixture modules |
 | 7 | 7 | Data sources and catalogue administration | Each action is in the audit log |

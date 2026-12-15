@@ -1,7 +1,7 @@
 /**
  * The providers, as data (SRS B.3 and 5.10). The seed stores these records and an Admin switches
  * each one on or off. `ttlMinutes` is the least time between two runs that the provider's terms
- * allow; Platform settings can only make it longer (see intervalMinutes in service.js).
+ * allow; Platform settings can only make it longer (see intervalMinutes).
  */
 export const SOURCES = [
   {
@@ -67,3 +67,15 @@ export const SOURCES = [
     enabled: true,
   },
 ];
+
+/** The Platform settings key of each kind of data whose time to live an Admin can change. */
+const SETTING = {
+  'element-sets': 'elementSets',
+  launches: 'launches',
+  'space-weather': 'spaceWeather',
+};
+
+/** How long a source's data stays fresh, and so how often it is asked: never more often than its terms allow. */
+export function intervalMinutes(source, settings) {
+  return Math.max(source.ttlMinutes, settings.cacheTtlMinutes[SETTING[source.kind]] ?? 0);
+}

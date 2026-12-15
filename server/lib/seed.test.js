@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { expect, test } from 'vitest';
 import { db } from '../../src/mock/db.js';
+import { SOURCES } from '../modules/ingest/sources.js';
 import { seedDatabase } from './seed.js';
 
 const all = (name) => mongoose.connection.collection(name).find().toArray();
@@ -18,7 +19,8 @@ test('fills every collection of SRS C.3, and gives the same result when it runs 
     launches: fixtures.launches.length,
     spaceweathersamples: fixtures.spaceWeather.kpSeries.filter((sample) => !sample.forecast).length,
     cloudforecasts: fixtures.cloudForecasts.size,
-    datasources: fixtures.dataSources.length,
+    // The real providers rather than the fixture rows.
+    datasources: SOURCES.length,
     locations: fixtures.locations.length,
     plans: fixtures.plans.length,
     observations: fixtures.observations.length,
