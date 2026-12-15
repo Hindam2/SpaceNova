@@ -100,3 +100,6 @@ export const locationPatch = Joi.object({
   // A location becomes the default; it stops being one only when another takes over.
   isDefault: Joi.valid(true),
 }).min(1);
+
+// Ground stations are sites too.
+export { fields as siteFields, pointSchema };

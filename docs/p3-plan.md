@@ -109,3 +109,13 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   still writes them in the browser from the rows it has, and
   `GET .../datasets/:id/export?format=csv|json` gives the same file to a link or a script. A
   snapshot without rows has nothing to export (409), as the page says.
+- **Ground stations.** One register for every Engineer, as the fixture shows it: any Engineer
+  books, cancels and configures any station, and only a station's owner deletes it, with its
+  bookings. Two seeded stations belong to admins, who have no engineering capability, so this is
+  also what lets an Engineer clear the seeded conflict at Cairo. No screen books a pass yet, so
+  booking is a route only. A booking keeps the account that asked for it, for task 11.
+- **Conflicts.** They are worked out each time bookings are read, from the station's own
+  turnaround gap and minimum elevation, and never stored. Two bookings conflict when one starts
+  before the other ends plus the gap, and both are marked, so either can be cancelled (A.9 and
+  E.4). A pass that never rises to the minimum elevation is `below-minimum`: it is not tasked,
+  so it takes no part. The seed stores the deliberate pair as booked.
