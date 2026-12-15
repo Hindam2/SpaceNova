@@ -1,4 +1,6 @@
+import Joi from 'joi';
 import mongoose from 'mongoose';
+import { paging } from '../../lib/query.js';
 
 const { Schema } = mongoose;
 
@@ -79,3 +81,46 @@ export const ElementSet = mongoose.model(
   ).index({ objectId: 1, epoch: -1 }, { unique: true }),
   'elementsets',
 );
+
+/* ------------------------------------------------------------- requests --- */
+
+const words = Joi.array().items(Joi.string().max(60)).single().default([]);
+const ids = Joi.array().items(Joi.string().max(100)).single().max(100);
+
+/** The filters, sorting and paging of catalog.list() in src/api/catalog.js. */
+export const objectsQuery = Joi.object({
+  q: Joi.string().trim().max(100).allow(''),
+  category: words,
+  orbitClass: words,
+  country: words,
+  type: words,
+  status: words,
+  perigeeMaxKm: Joi.number(),
+  inclinationMin: Joi.number(),
+  objectIds: ids,
+  sort: Joi.valid(
+    'name',
+    'noradId',
+    'intlDes',
+    'categoryLabel',
+    'orbitClass',
+    'country',
+    'operator',
+    'status',
+    'launchDate',
+    'perigeeKm',
+    'apogeeKm',
+    'inclination',
+    'periodMinutes',
+    'standardMagnitude',
+  ).default('name'),
+  direction: Joi.valid('asc', 'desc').default('asc'),
+  ...paging(25),
+});
+
+export const suggestQuery = Joi.object({
+  q: Joi.string().trim().max(100).allow(''),
+  limit: Joi.number().integer().min(1).max(50).default(12),
+});
+
+export const trackingQuery = Joi.object({ objectIds: ids.default([]) });

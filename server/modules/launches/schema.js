@@ -1,4 +1,6 @@
+import Joi from 'joi';
 import mongoose from 'mongoose';
+import { paging } from '../../lib/query.js';
 
 const { Schema } = mongoose;
 
@@ -42,3 +44,29 @@ export const Launch = mongoose.model(
   ),
   'launches',
 );
+
+/* ------------------------------------------------------------- requests --- */
+
+const words = Joi.array().items(Joi.string().max(100)).single().default([]);
+
+/** The filters, sorting and paging of launches.list() in src/api/launches.js. */
+export const launchesQuery = Joi.object({
+  q: Joi.string().trim().max(100).allow(''),
+  provider: words,
+  statusKey: words,
+  payloadKind: words,
+  upcoming: Joi.boolean(),
+  sort: Joi.valid(
+    'net',
+    'name',
+    'provider',
+    'vehicle',
+    'destination',
+    'statusKey',
+    'probability',
+  ).default('net'),
+  direction: Joi.valid('asc', 'desc').default('asc'),
+  ...paging(20),
+});
+
+export const nextQuery = Joi.object({ count: Joi.number().integer().min(1).max(20).default(4) });

@@ -82,6 +82,13 @@ Storage comes before the scheduler, because a scheduled run needs somewhere to p
   degraded-mode limit (48 hours) it is answered as unavailable (SRS G.2).
 - **No invented figures.** No provider gives one aurora probability for the whole Earth, so the
   server sends none, where the fixture made one up from Kp.
+- **Lists hold what a provider delivered.** Once element sets have come in, the seeded objects no
+  provider delivered are left out of lists, suggestions and facets. They still open by id, marked
+  as generated, because plans and observations refer to them.
+- **A public page shows nobody's records.** The object route does not return the plans and
+  observations that mention the object. The signed-in person's own come from P3's routes.
+- **Cloud cover is fetched when asked for**, for a place rounded to a tenth of a degree, and only
+  for a signed-in person, because each new place is a request to the provider.
 
 ## What I do not do
 

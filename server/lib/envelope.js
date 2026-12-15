@@ -14,3 +14,9 @@ export function send(res, data, meta) {
     }),
   );
 }
+
+/** A handler that answers with the { data, meta } a read returns, for data whose meta depends on it. */
+export const answer = (read) => async (req, res) => {
+  const { data, meta } = await read(req);
+  send(res, data, meta);
+};
