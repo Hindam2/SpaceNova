@@ -1,7 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
+import { tleChecksum } from '../../../src/engine/tle.js';
 import { ADAPTERS } from './adapters/index.js';
 import { sampleGet } from './samples/index.js';
 import { SOURCES } from './sources.js';
+import { InvalidResponse } from './validation.js';
 
 /* Each adapter turns its recorded sample into records in the shapes of SRS C.3. */
 
@@ -202,4 +204,111 @@ test('Open-Meteo gives a week of hourly cloud cover for the place asked about', 
   expect(key).toBe('30.0,31.2');
   expect(payload.points).toHaveLength(168);
   expect(payload.points[0]).toEqual({ t: Date.UTC(2026, 11, 15, 0), cover: 1, available: true });
+});
+
+describe('a corrupted response is rejected before anything is made of it', () => {
+  const LINE1 = '1 25544U 98067A   26349.38640789  .00005131  00000+0  98215-4 0  9997';
+  const LINE2 = '2 25544  51.6314 123.2927 0007080 131.1337 229.0264 15.49881569599848';
+  /** The line with its checksum made right again, so that only the change itself is wrong. */
+  const signed = (line) => line.slice(0, 68) + tleChecksum(line);
+  /** Change a JSON sample through its parsed value. */
+  const json = (change) => (text) => {
+    const value = JSON.parse(text);
+    change(value);
+    return JSON.stringify(value);
+  };
+
+  async function rejects(sourceId, file, edit, problem, extra = {}) {
+    const normalise = vi.spyOn(ADAPTERS[sourceId], 'normalise');
+    const error = await run(sourceId, extra, sampleGet({ [file]: edit })).catch((thrown) => thrown);
+    expect(error).toBeInstanceOf(InvalidResponse);
+    expect(error.problems.join('\n')).toMatch(problem);
+    expect(normalise).not.toHaveBeenCalled();
+    normalise.mockRestore();
+  }
+
+  test.each([
+    [
+      'a wrong checksum',
+      (text) => text.replace(LINE1, `${LINE1.slice(0, 68)}0`),
+      /ISS \(ZARYA\): line 1 fails its checksum/,
+    ],
+    [
+      'an element out of range',
+      (text) => text.replace(LINE2, signed(LINE2.replace(' 51.6314', '191.6314'))),
+      /inclination is out of range/,
+    ],
+    [
+      'a line cut off',
+      (text) => text.slice(0, text.indexOf(LINE2) + 40),
+      /line 2 is not 69 characters/,
+    ],
+    [
+      'an error page',
+      () => '<html><body>Service unavailable</body></html>',
+      /stations: not three lines per object/,
+    ],
+  ])('Celestrak, %s', (_, edit, problem) =>
+    rejects('celestrak-gp', 'celestrak/stations.tle', edit, problem),
+  );
+
+  test('Space-Track, a wrong checksum', async () => {
+    vi.stubEnv('SPACETRACK_USER', 'user@example.org');
+    vi.stubEnv('SPACETRACK_PASSWORD', 'not-a-real-password');
+    await rejects(
+      'space-track',
+      'space-track/gp.json',
+      (text) => text.replace(LINE1, `${LINE1.slice(0, 68)}0`),
+      /25544: line 1 fails its checksum/,
+      { noradIds: [25544, 20580] },
+    );
+    vi.unstubAllEnvs();
+  });
+
+  test('Launch Library, a launch time that is not a time', () =>
+    rejects(
+      'launch-library',
+      'launch-library/upcoming.json',
+      json((page) => {
+        page.results[1].net = 'soon';
+      }),
+      /"upcoming.results\[1\].net" must be in ISO 8601 date format/,
+    ));
+
+  test('Launch Library, a body that is not JSON', () =>
+    rejects(
+      'launch-library',
+      'launch-library/previous.json',
+      () => 'Rate limit exceeded',
+      /not JSON/,
+    ));
+
+  test('NOAA, a K index above 9', () =>
+    rejects(
+      'noaa-swpc',
+      'noaa-swpc/noaa-planetary-k-index-forecast.json',
+      json((rows) => {
+        rows[0].kp = 12;
+      }),
+      /"kp\[0\].kp" must be less than or equal to 9/,
+    ));
+
+  test('DONKI, a negative speed', () =>
+    rejects(
+      'nasa-donki',
+      'nasa-donki/cme.json',
+      json((rows) => {
+        rows[0].cmeAnalyses[0].speed = -5;
+      }),
+      /speed" must be greater than or equal to 0/,
+    ));
+
+  test('Open-Meteo, an hour without its cloud cover', () =>
+    rejects(
+      'open-meteo',
+      'open-meteo/forecast.json',
+      json((forecast) => forecast.hourly.cloud_cover.pop()),
+      /differ in length/,
+      { latitude: 30, longitude: 31.2 },
+    ));
 });
