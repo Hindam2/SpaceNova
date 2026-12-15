@@ -71,3 +71,9 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   the newest element set was at the moment observed, which the fixture left empty and the
   accuracy study needs. The summary figures cover the whole log, whatever the filters, as in the
   fixture. An entry cannot be dated more than five minutes past the server's clock.
+- **Workspaces.** They sit behind the `research` capability, as the research area does on
+  screen, so an Observer or Engineer whom the seed lists as a collaborator sees nothing until an
+  admin makes them a Researcher. The owner does everything. Edit access adds projects, notes and
+  datasets. Read access opens and exports. A note is removed by its author or the owner, and only
+  the owner deletes the workspace, with everything in it. The list puts the most recently changed
+  workspace first; a new project, note or dataset counts as a change.

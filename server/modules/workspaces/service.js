@@ -1,0 +1,273 @@
+import { randomUUID } from 'node:crypto';
+import { slug } from '../../../src/lib/random.js';
+import { ApiError } from '../../lib/errors.js';
+import { User } from '../auth/schema.js';
+import { Collaborator, Dataset, Note, Project, SavedQuery, Workspace } from './schema.js';
+
+const newId = (name, fallback) => `${slug(name) || fallback}-${randomUUID().slice(0, 8)}`;
+const notFound = (what) => new ApiError(`${what} not found.`, { status: 404, code: 'not_found' });
+const forbidden = (message) => new ApiError(message, { status: 403, code: 'forbidden' });
+const tally = (keys) =>
+  keys.reduce((counts, key) => counts.set(key, (counts.get(key) ?? 0) + 1), new Map());
+
+/** Names and addresses of accounts, by id. */
+async function people(ids) {
+  const users = await User.find({ _id: { $in: [...new Set(ids)] } }, { name: 1, email: 1 }).lean();
+  return new Map(users.map(({ _id, name, email }) => [_id, { name, email }]));
+}
+
+/**
+ * The workspace and what the person may do in it: owner, edit or read. To anyone else it does
+ * not exist, so nobody learns what others keep.
+ */
+export async function membership(userId, workspaceId) {
+  const [workspace, member] = await Promise.all([
+    Workspace.findById(workspaceId).lean(),
+    Collaborator.findOne({ workspaceId, userId }).lean(),
+  ]);
+  if (workspace && workspace.ownerId === userId) return { workspace, access: 'owner' };
+  if (!workspace || !member) throw notFound('Workspace');
+  return { workspace, access: member.access };
+}
+
+export function mayEdit(access) {
+  if (access === 'read') throw forbidden('You have read access to this workspace.');
+}
+
+function ownerOnly(access) {
+  if (access !== 'owner') throw forbidden('Only the owner of the workspace can do that.');
+}
+
+export async function findProject(workspaceId, projectId) {
+  const project = await Project.findOne({ _id: projectId, workspaceId }).lean();
+  if (!project) throw notFound('Project');
+  return project;
+}
+
+/** Mark the workspace, and the project, as changed now. */
+export async function touch(workspaceId, projectId) {
+  const updatedAt = new Date();
+  await Promise.all([
+    Workspace.updateOne({ _id: workspaceId }, { $set: { updatedAt } }),
+    projectId && Project.updateOne({ _id: projectId }, { $set: { updatedAt } }),
+  ]);
+}
+
+/* The records in the shapes src/api/workspaces.js gives the screens. */
+
+export const toDataset = ({ _id, projectId, createdAt, ...dataset }) => ({
+  id: _id,
+  ...dataset,
+  frozenAt: createdAt,
+});
+
+const toQuery = ({ _id, projectId, name, definition, createdAt, ...query }) => ({
+  id: _id,
+  label: name,
+  kind: definition.kind,
+  json: definition.json,
+  ...query,
+});
+
+const toNote = ({ _id, projectId, authorId, datasetRef, ...note }, names) => ({
+  id: _id,
+  ...note,
+  authorName: names.get(authorId)?.name ?? null,
+  datasetId: datasetRef ?? null,
+});
+
+/** Projects with their datasets (without the rows), notes and saved queries. */
+async function withContents(projects) {
+  const ids = projects.map(({ _id }) => _id);
+  const [datasets, notes, queries] = await Promise.all([
+    Dataset.find({ projectId: { $in: ids } }, { rows: 0 })
+      .sort({ createdAt: -1 })
+      .lean(),
+    Note.find({ projectId: { $in: ids } })
+      .sort({ createdAt: -1 })
+      .lean(),
+    SavedQuery.find({ projectId: { $in: ids } })
+      .sort({ createdAt: 1, _id: 1 })
+      .lean(),
+  ]);
+  const names = await people(notes.map(({ authorId }) => authorId));
+  const of = (rows, projectId) => rows.filter((row) => row.projectId === projectId);
+  return projects.map(({ _id, ...project }) => ({
+    id: _id,
+    ...project,
+    datasets: of(datasets, _id).map(toDataset),
+    notes: of(notes, _id).map((note) => toNote(note, names)),
+    savedQueries: of(queries, _id).map(toQuery),
+  }));
+}
+
+async function collaboratorsOf(workspaceId) {
+  const members = await Collaborator.find({ workspaceId }).sort({ invitedAt: 1 }).lean();
+  const names = await people(members.map(({ userId }) => userId));
+  return members.map(({ userId, access, invitedAt, acceptedAt }) => ({
+    userId,
+    ...names.get(userId),
+    access,
+    invitedAt,
+    acceptedAt: acceptedAt ?? null,
+  }));
+}
+
+const toWorkspace = ({ _id, ...workspace }, names) => ({
+  id: _id,
+  ...workspace,
+  ownerName: names.get(workspace.ownerId)?.name ?? null,
+});
+
+export async function listWorkspaces(userId) {
+  const memberships = await Collaborator.find({ userId }).lean();
+  const access = new Map(memberships.map((member) => [member.workspaceId, member.access]));
+  const workspaces = await Workspace.find({
+    $or: [{ ownerId: userId }, { _id: { $in: [...access.keys()] } }],
+  })
+    .sort({ updatedAt: -1 })
+    .lean();
+
+  const ids = workspaces.map(({ _id }) => _id);
+  const projects = await Project.find({ workspaceId: { $in: ids } }, { workspaceId: 1 }).lean();
+  const home = new Map(projects.map(({ _id, workspaceId }) => [_id, workspaceId]));
+  const inProjects = { projectId: { $in: [...home.keys()] } };
+  const [datasets, notes, members, names] = await Promise.all([
+    Dataset.find(inProjects, { projectId: 1 }).lean(),
+    Note.find(inProjects, { projectId: 1 }).lean(),
+    Collaborator.find({ workspaceId: { $in: ids } }, { workspaceId: 1 }).lean(),
+    people(workspaces.map(({ ownerId }) => ownerId)),
+  ]);
+  const counts = {
+    projectCount: tally(projects.map(({ workspaceId }) => workspaceId)),
+    datasetCount: tally(datasets.map(({ projectId }) => home.get(projectId))),
+    noteCount: tally(notes.map(({ projectId }) => home.get(projectId))),
+    collaboratorCount: tally(members.map(({ workspaceId }) => workspaceId)),
+  };
+
+  return workspaces.map((workspace) => ({
+    ...toWorkspace(workspace, names),
+    access: workspace.ownerId === userId ? 'owner' : access.get(workspace._id),
+    ...Object.fromEntries(
+      Object.entries(counts).map(([name, count]) => [name, count.get(workspace._id) ?? 0]),
+    ),
+  }));
+}
+
+export async function getWorkspace(userId, workspaceId) {
+  const { workspace, access } = await membership(userId, workspaceId);
+  const projects = await Project.find({ workspaceId }).sort({ createdAt: 1 }).lean();
+  const [full, collaborators, names] = await Promise.all([
+    withContents(projects),
+    collaboratorsOf(workspaceId),
+    people([workspace.ownerId]),
+  ]);
+  const sum = (list) => full.reduce((total, project) => total + project[list].length, 0);
+  return {
+    ...toWorkspace(workspace, names),
+    access,
+    projects: full,
+    collaborators,
+    datasetCount: sum('datasets'),
+    noteCount: sum('notes'),
+  };
+}
+
+export async function createWorkspace(userId, { name, description }) {
+  const now = new Date();
+  const { _id } = await Workspace.create({
+    _id: newId(name, 'workspace'),
+    name,
+    description,
+    ownerId: userId,
+    visibility: 'private',
+    createdAt: now,
+    updatedAt: now,
+  });
+  return getWorkspace(userId, _id);
+}
+
+/** Delete workspaces with everything in them. */
+export async function deleteWorkspaces(ids) {
+  const projects = await Project.find({ workspaceId: { $in: ids } }, { _id: 1 }).lean();
+  const inProjects = { projectId: { $in: projects.map(({ _id }) => _id) } };
+  await Promise.all([
+    Dataset.deleteMany(inProjects),
+    SavedQuery.deleteMany(inProjects),
+    Note.deleteMany(inProjects),
+    Project.deleteMany({ workspaceId: { $in: ids } }),
+    Collaborator.deleteMany({ workspaceId: { $in: ids } }),
+    Workspace.deleteMany({ _id: { $in: ids } }),
+  ]);
+}
+
+export async function removeWorkspace(userId, workspaceId) {
+  ownerOnly((await membership(userId, workspaceId)).access);
+  await deleteWorkspaces([workspaceId]);
+  return { removed: true };
+}
+
+export async function getProject(userId, workspaceId, projectId) {
+  const { workspace, access } = await membership(userId, workspaceId);
+  const [[project], names] = await Promise.all([
+    findProject(workspaceId, projectId).then((found) => withContents([found])),
+    people([workspace.ownerId]),
+  ]);
+  const { id, name, ownerName } = toWorkspace(workspace, names);
+  return { workspace: { id, name, ownerName, access }, project };
+}
+
+export async function createProject(userId, workspaceId, { name, description }) {
+  mayEdit((await membership(userId, workspaceId)).access);
+  const now = new Date();
+  const project = {
+    _id: newId(name, 'project'),
+    workspaceId,
+    name,
+    description,
+    objectIds: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+  await Project.create(project);
+  await touch(workspaceId);
+  return (await withContents([project]))[0];
+}
+
+export async function addNote(user, workspaceId, projectId, { title, body, datasetId }) {
+  mayEdit((await membership(user.id, workspaceId)).access);
+  await findProject(workspaceId, projectId);
+  if (datasetId && !(await Dataset.exists({ _id: datasetId, projectId }))) {
+    throw new ApiError('Check the details below.', {
+      status: 422,
+      code: 'validation',
+      fields: { datasetId: 'Choose a dataset of this project.' },
+    });
+  }
+  const now = new Date();
+  const note = {
+    _id: `note-${randomUUID().slice(0, 8)}`,
+    projectId,
+    authorId: user.id,
+    datasetRef: datasetId || null,
+    title,
+    body,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await Note.create(note);
+  await touch(workspaceId, projectId);
+  return toNote(note, new Map([[user.id, user]]));
+}
+
+export async function removeNote(userId, workspaceId, projectId, noteId) {
+  const { access } = await membership(userId, workspaceId);
+  await findProject(workspaceId, projectId);
+  const note = await Note.findOne({ _id: noteId, projectId }).lean();
+  if (!note) throw notFound('Note');
+  if (access !== 'owner' && note.authorId !== userId) {
+    throw forbidden('Only its author or the owner of the workspace can remove a note.');
+  }
+  await Note.deleteOne({ _id: noteId });
+  return { removed: true };
+}

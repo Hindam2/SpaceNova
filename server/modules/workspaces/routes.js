@@ -1,0 +1,52 @@
+import { Router } from 'express';
+import { requireCapability } from '../../lib/auth-context.js';
+import { send } from '../../lib/envelope.js';
+import { validate } from '../../lib/validate.js';
+import { noteBody, projectBody, workspaceBody } from './schema.js';
+import * as service from './service.js';
+
+const router = Router();
+export default router;
+
+const LABEL = { sourceLabel: 'Research workspaces' };
+const PROJECT = '/workspaces/:workspaceId/projects/:projectId';
+
+router.use('/workspaces', requireCapability('research'));
+
+router.get('/workspaces', async (req, res) => {
+  send(res, await service.listWorkspaces(req.user.id), LABEL);
+});
+
+router.post('/workspaces', validate(workspaceBody), async (req, res) => {
+  res.status(201);
+  send(res, await service.createWorkspace(req.user.id, req.input));
+});
+
+router.get('/workspaces/:workspaceId', async (req, res) => {
+  send(res, await service.getWorkspace(req.user.id, req.params.workspaceId), LABEL);
+});
+
+router.delete('/workspaces/:workspaceId', async (req, res) => {
+  send(res, await service.removeWorkspace(req.user.id, req.params.workspaceId));
+});
+
+router.post('/workspaces/:workspaceId/projects', validate(projectBody), async (req, res) => {
+  res.status(201);
+  send(res, await service.createProject(req.user.id, req.params.workspaceId, req.input));
+});
+
+router.get(PROJECT, async (req, res) => {
+  const { workspaceId, projectId } = req.params;
+  send(res, await service.getProject(req.user.id, workspaceId, projectId));
+});
+
+router.post(`${PROJECT}/notes`, validate(noteBody), async (req, res) => {
+  const { workspaceId, projectId } = req.params;
+  res.status(201);
+  send(res, await service.addNote(req.user, workspaceId, projectId, req.input));
+});
+
+router.delete(`${PROJECT}/notes/:noteId`, async (req, res) => {
+  const { workspaceId, projectId, noteId } = req.params;
+  send(res, await service.removeNote(req.user.id, workspaceId, projectId, noteId));
+});
