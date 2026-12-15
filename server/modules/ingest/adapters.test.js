@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { tleChecksum } from '../../../src/engine/tle.js';
 import { ADAPTERS } from './adapters/index.js';
+import { httpGet } from './http.js';
 import { sampleGet } from './samples/index.js';
 import { SOURCES } from './sources.js';
 import { InvalidResponse } from './validation.js';
@@ -311,4 +312,11 @@ describe('a corrupted response is rejected before anything is made of it', () =>
       /differ in length/,
       { latitude: 30, longitude: 31.2 },
     ));
+});
+
+test('no test can reach a provider, so CI never calls one', async () => {
+  const everyEndpoint = SOURCES.map((source) => httpGet(source.endpoint));
+  for (const call of everyEndpoint) {
+    await expect(call).rejects.toThrow(/^A test asked the network for https:\/\//);
+  }
 });
