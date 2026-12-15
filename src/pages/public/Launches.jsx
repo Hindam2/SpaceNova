@@ -63,11 +63,12 @@ export default function Launches() {
         meta={meta ? <SourceTag meta={meta} showStamp /> : null}
       />
 
-      <FixtureNotice>
-        The launch schedule is fixture data in Phase 1. In Phase 2 it is read from the launch
-        provider listed in the specification, cached with a one hour time to live, and served from
-        cache with a staleness banner whenever the provider is unreachable.
-      </FixtureNotice>
+      {meta?.kind === 'fixture' && (
+        <FixtureNotice>
+          {meta.fixtureNotice ??
+            'The launch schedule is fixture data in Phase 1. In Phase 2 it is read from the launch provider listed in the specification, cached with a one hour time to live, and served from cache with a staleness banner whenever the provider is unreachable.'}
+        </FixtureNotice>
+      )}
 
       <Grid cols={4}>
         <StatTile

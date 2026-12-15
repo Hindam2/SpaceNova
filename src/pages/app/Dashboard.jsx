@@ -33,7 +33,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { activeLocation, observer } = useSettings();
 
-  const sky = useApi(() => eventsApi.skyNow(activeLocation?.id), [activeLocation?.id], {
+  const sky = useApi(() => eventsApi.skyNow(activeLocation), [activeLocation?.id], {
     enabled: !!activeLocation,
   });
   const planList = useApi(() => plansApi.list(), []);

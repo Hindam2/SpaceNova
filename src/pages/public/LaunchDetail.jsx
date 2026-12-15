@@ -131,7 +131,7 @@ export default function LaunchDetail() {
         </div>
       </div>
 
-      <FixtureNotice compact />
+      {meta?.kind === 'fixture' && <FixtureNotice compact>{meta.fixtureNotice}</FixtureNotice>}
     </div>
   );
 }

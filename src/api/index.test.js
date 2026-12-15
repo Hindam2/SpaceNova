@@ -27,6 +27,6 @@ test('a twin replaces the functions it has, and the fixtures keep the rest', asy
 });
 
 test('switching on a module that has no twin yet says which file is missing', async () => {
-  vi.stubEnv('VITE_API_CATALOG', 'http');
-  await expect(import('./index.js')).rejects.toThrow('src/api/http/catalog.js');
+  vi.stubEnv('VITE_API_PASSES', 'http');
+  await expect(import('./index.js')).rejects.toThrow('src/api/http/passes.js');
 });

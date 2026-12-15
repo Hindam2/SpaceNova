@@ -214,7 +214,7 @@ function TopBar({ onToggleSidebar, onOpenMobile, collapsed }) {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const sky = useApi(() => eventsApi.skyNow(activeLocation?.id), [activeLocation?.id], {
+  const sky = useApi(() => eventsApi.skyNow(activeLocation), [activeLocation?.id], {
     enabled: !!activeLocation,
   });
 

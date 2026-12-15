@@ -46,13 +46,10 @@ export function skyAt(location, threshold, now = new Date()) {
 
 export const events = {
   /** Sky conditions at an observer location now: the dashboard header strip. */
-  skyNow(locationId) {
+  skyNow(location) {
     return call(() => {
       const store = db();
-      const location =
-        store.locations.find((l) => l.id === locationId) ??
-        store.locations.find((l) => l.isDefault) ??
-        store.locations[0];
+      location ??= store.locations.find((l) => l.isDefault) ?? store.locations[0];
 
       const now = new Date();
       return envelope(skyAt(location, store.settings.twilightThresholdDeg, now), {

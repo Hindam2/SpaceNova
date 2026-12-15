@@ -57,7 +57,7 @@ export default function Catalogue() {
         meta={catalogue.meta ? <SourceTag meta={catalogue.meta} /> : null}
       />
 
-      <FixtureNotice compact />
+      {catalogue.meta?.kind === 'fixture' && <FixtureNotice compact />}
 
       <Grid cols={4}>
         <StatTile label="Records" value={num(catalogue.data?.total ?? 0)} icon={Satellite} />

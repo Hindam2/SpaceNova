@@ -156,7 +156,7 @@ export default function Catalog() {
         meta={meta ? <SourceTag meta={meta} showStamp /> : null}
       />
 
-      <FixtureNotice>{meta?.fixtureNotice}</FixtureNotice>
+      {meta?.kind === 'fixture' && <FixtureNotice>{meta.fixtureNotice}</FixtureNotice>}
 
       {facets && (
         <Grid cols={4}>

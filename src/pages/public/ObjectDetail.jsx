@@ -448,7 +448,9 @@ export default function ObjectDetail() {
           description="Each set as it arrived, with the change against the previous one. The engineering screens add residuals against the newest set."
           actions={history.meta && <SourceTag meta={history.meta} />}
         >
-          <FixtureNotice compact />
+          {history.meta?.kind === 'fixture' && (
+            <FixtureNotice compact>{history.meta.fixtureNotice}</FixtureNotice>
+          )}
           <Panel>
             <DataTable
               loading={history.loading}
