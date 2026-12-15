@@ -1,0 +1,44 @@
+[
+  {
+    "time_tag": "2026-12-14T15:39:00Z",
+    "begin_time": "2026-12-14T15:39:00Z",
+    "begin_class": "B4.7",
+    "max_time": "2026-12-14T15:43:00Z",
+    "max_class": "B6.6",
+    "max_xrlong": 6.694938861073751e-7,
+    "max_ratio": null,
+    "max_ratio_time": null,
+    "current_int_xrlong": 0.0003465268819127232,
+    "end_time": "2026-12-14T15:47:00Z",
+    "end_class": "B5.5",
+    "satellite": 18
+  },
+  {
+    "time_tag": "2026-12-14T17:36:00Z",
+    "begin_time": "2026-12-14T17:36:00Z",
+    "begin_class": "B4.3",
+    "max_time": "2026-12-14T17:58:00Z",
+    "max_class": "B8.5",
+    "max_xrlong": 8.539412306163285e-7,
+    "max_ratio": 0.4821042344207863,
+    "max_ratio_time": "2026-12-14T17:37:26Z",
+    "current_int_xrlong": 0.0015412690117955208,
+    "end_time": "2026-12-14T18:11:00Z",
+    "end_class": "B6.2",
+    "satellite": 18
+  },
+  {
+    "time_tag": "2026-12-15T04:56:00Z",
+    "begin_time": "2026-12-15T04:56:00Z",
+    "begin_class": "B3.8",
+    "max_time": "2026-12-15T05:05:00Z",
+    "max_class": "B5.5",
+    "max_xrlong": 5.510427172339405e-7,
+    "max_ratio": null,
+    "max_ratio_time": null,
+    "current_int_xrlong": 0.0005497770616784692,
+    "end_time": "2026-12-15T05:13:00Z",
+    "end_class": "B4.5",
+    "satellite": 18
+  }
+]

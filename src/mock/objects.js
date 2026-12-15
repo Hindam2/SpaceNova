@@ -15,7 +15,7 @@ import { sunPosition, RAD } from '../engine/sun.js';
 import { rng, clamp, slug } from '../lib/random.js';
 
 /** LEO / MEO / GEO / HEO from the orbit geometry. */
-function orbitClass(apogeeKm, perigeeKm, inclination) {
+export function orbitClass(apogeeKm, perigeeKm, inclination) {
   if (apogeeKm / Math.max(perigeeKm, 1) > 1.3 && apogeeKm > 25000) return 'HEO';
   if (apogeeKm > 34000 && Math.abs(inclination) < 5) return 'GEO';
   if (apogeeKm > 34000) return 'HEO';
