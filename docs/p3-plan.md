@@ -145,3 +145,9 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   the audit entries as well as source health. The panels sit under the observer panels, and
   also show when no observer location is set, since Engineers and Admins often have none. The
   decay panel carries the estimate's disclaimer.
+- **Rule tests.** Three files in `server/test` run in CI with the rest. The first walks every
+  P3 route as a guest and as an account of each role. The second checks the edges of the
+  conflict rule: a pass exactly one gap after the last is clear, a chain marks every link, and
+  stations never affect each other. The third checks records that keep their moment: a frozen
+  dataset when the catalogue is corrected, and a plan's thresholds when its site's change. Whose
+  records a person reaches, and a dataset refusing every change, are tested in their modules.
