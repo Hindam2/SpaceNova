@@ -139,3 +139,9 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   later stays in. An export is an administrative action, so it goes into the audit log (SRS
   4.12.5). It shows under its own key, because adding it to `AUDIT_ACTIONS` would redraw the
   seeded audit log.
+- **Dashboard panels.** Each role's panels read the modules its own pages read, so they follow
+  each module's switch to the server: workspaces for a Researcher, stations and the decay
+  estimates for an Engineer, and data sources and the audit log for an Admin. SRS 4.2.2 names
+  the audit entries as well as source health. The panels sit under the observer panels, and
+  also show when no observer location is set, since Engineers and Admins often have none. The
+  decay panel carries the estimate's disclaimer.

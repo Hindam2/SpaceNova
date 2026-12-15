@@ -21,6 +21,7 @@ import {
   passes as passesApi, plans as plansApi, spaceWeather as weatherApi, tracking,
 } from '../../api/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import RolePanels from './RolePanels.jsx';
 import { useSettings } from '../../context/SettingsContext.jsx';
 import { satrecFor } from '../../engine/propagate.js';
 import { passTrack } from '../../engine/passes.js';
@@ -120,6 +121,7 @@ export default function Dashboard() {
             }
           />
         </Panel>
+        <RolePanels />
       </div>
     );
   }
@@ -587,6 +589,8 @@ export default function Dashboard() {
 
         </div>
       </div>
+
+      <RolePanels />
 
       {sky.data && !sky.data.dark && (
         <Banner tone="info" title="The sky here is not dark yet" icon={TrendingUp}>
