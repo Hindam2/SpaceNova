@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireCapability } from '../../lib/auth-context.js';
 import { send } from '../../lib/envelope.js';
 import { validate } from '../../lib/validate.js';
-import { freezeBody, noteBody, projectBody, workspaceBody } from './schema.js';
+import { freezeBody, noteBody, projectBody, uploadBody, workspaceBody } from './schema.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -55,6 +55,12 @@ router.post(`${PROJECT}/datasets`, validate(freezeBody), async (req, res) => {
   const { workspaceId, projectId } = req.params;
   res.status(201);
   send(res, await service.freezeDataset(req.user, workspaceId, projectId, req.input));
+});
+
+router.post(`${PROJECT}/datasets/upload`, validate(uploadBody), async (req, res) => {
+  const { workspaceId, projectId } = req.params;
+  res.status(201);
+  send(res, await service.uploadDataset(req.user, workspaceId, projectId, req.input));
 });
 
 // There is no route that changes a dataset: a correction is a new dataset beside it.

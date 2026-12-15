@@ -156,6 +156,12 @@ const datasetSchema = new mongoose.Schema(
     rowsStored: Number,
     rowsTruncated: Boolean,
     checksumAlgorithm: String,
+    // An uploaded file: its name, format and what the parser noticed.
+    filename: String,
+    fileFormat: String,
+    delimiterLabel: String,
+    parseWarnings: { type: [String], default: undefined },
+    notes: String,
     createdAt: Date,
     sealedAt: Date,
   },
@@ -196,6 +202,36 @@ export const freezeBody = Joi.object({
   queryKind: Joi.string().default('catalog'),
   queryJson: Joi.string().max(5000).empty('').default('{}'),
   rowCount: Joi.any().strip(),
+});
+
+/** What the browser sends after parsing a file (src/lib/parse-table.js). */
+export const uploadBody = Joi.object({
+  name: named(3, 120, 'Give the dataset a name.', 'Keep the name to 120 characters.'),
+  notes: text(2000),
+  filename: Joi.string().trim().max(255).required(),
+  format: Joi.valid('csv', 'json').required(),
+  delimiterLabel: Joi.string().max(40).allow(null, '').default(null),
+  fields: Joi.array()
+    .items(
+      Joi.object({
+        name: Joi.string().max(200).required(),
+        type: Joi.valid('empty', 'boolean', 'integer', 'number', 'timestamp', 'text').required(),
+        nullCount: Joi.number().integer().min(0).required(),
+      }),
+    )
+    .max(500)
+    .unique('name')
+    .required(),
+  rows: Joi.array().items(Joi.object()).required(),
+  rowCount: Joi.number().integer().min(0).required(),
+  truncated: Joi.boolean().default(false),
+  warnings: Joi.array().items(Joi.string().max(1000)).max(50).default([]),
+  sizeBytes: Joi.number().integer().min(0).required(),
+  digest: Joi.object({
+    algorithm: Joi.valid('sha256', 'fnv1a32').required(),
+    value: Joi.string().hex().max(128).required(),
+    label: Joi.string().max(200),
+  }).required(),
 });
 
 export const noteBody = Joi.object({

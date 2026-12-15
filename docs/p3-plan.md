@@ -89,3 +89,10 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   its `sealedAt`, so after that any change is refused whoever sends it, and an unsealed insert
   is refused at once. Seeding seals the seeded datasets and puts the rule on an older database.
   Deleting a workspace still deletes its datasets.
+- **Uploads.** The browser parses the file as before and sends the columns, up to 5,000 rows,
+  the full row count, the file's size and its digest. The server refuses a file over 25 MB, more
+  rows than that, a row count smaller than the rows, and rows with undeclared columns or nested
+  values, each with its own message, since the upload dialog shows only the message. The digest
+  is kept whole (`sha256:` and 64 hex digits), not shortened as the fixture's label was. A body
+  over Person 1's 10 MB JSON limit is refused (413), which also keeps a dataset clear of
+  MongoDB's 16 MB document limit. Uploads follow the same never-changed rule.

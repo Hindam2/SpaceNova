@@ -415,3 +415,85 @@ export async function getDataset(userId, workspaceId, projectId, datasetId) {
     citation: citationFor(dataset, project, { name, ownerName }),
   };
 }
+
+/* Uploaded datasets (SRS 5.7): a file the browser parsed, kept as it arrived. */
+
+const FILE_LIMIT = 25 * 1024 * 1024;
+const PRIMITIVE = new Set(['string', 'number', 'boolean']);
+
+/** What is wrong with the parsed file, or null. */
+function fileProblem({ fields, rows, rowCount, sizeBytes }) {
+  const names = new Set(fields.map(({ name }) => name));
+  if (sizeBytes > FILE_LIMIT) return 'The file is larger than 25 MB. Sample it or split it first.';
+  if (!fields.length) return 'The file produced no columns.';
+  if (!rowCount) return 'The file produced no rows.';
+  if (rows.length > ROW_LIMIT) {
+    return `Send at most ${ROW_LIMIT.toLocaleString('en')} rows. The row count covers the rest.`;
+  }
+  if (rowCount < rows.length) return 'The row count is smaller than the rows sent.';
+  const tabular = rows.every((row) =>
+    Object.entries(row).every(
+      ([key, value]) => names.has(key) && (value === null || PRIMITIVE.has(typeof value)),
+    ),
+  );
+  if (!tabular) return 'Every row needs the columns the file declares, each holding one value.';
+  return null;
+}
+
+/** Keep an uploaded file's columns and rows, frozen on arrival with the file's digest. */
+export async function uploadDataset(user, workspaceId, projectId, input) {
+  mayEdit((await membership(user.id, workspaceId)).access);
+  await findProject(workspaceId, projectId);
+  const problem = fileProblem(input);
+  if (problem) throw new ApiError(problem, { status: 422, code: 'invalid_file' });
+
+  const { name, notes, filename, format, delimiterLabel, fields, rows, digest } = input;
+  const frozenAt = new Date();
+  const settings = await getSettings();
+  const dataset = {
+    _id: newId(name, 'upload'),
+    projectId,
+    origin: 'upload',
+    name,
+    filename,
+    fileFormat: format,
+    delimiterLabel,
+    queryLabel: `Uploaded file ${filename}`,
+    queryKind: 'upload',
+    queryJson: JSON.stringify({ filename, format, delimiter: delimiterLabel }),
+    rowCount: input.rowCount,
+    rowsStored: rows.length,
+    rowsTruncated: input.truncated || input.rowCount > rows.length,
+    columns: fields.length,
+    fields,
+    rows,
+    sizeBytes: input.sizeBytes,
+    frozenBy: user.name,
+    immutable: true,
+    // The digest of the whole file, as the browser read it.
+    checksum: `${digest.algorithm}:${digest.value}`,
+    checksumAlgorithm: digest.algorithm,
+    parseWarnings: input.warnings,
+    notes,
+    provenance: [
+      {
+        source: `Uploaded file: ${filename}`,
+        endpoint: 'upload://local-file',
+        retrievedAt: frozenAt,
+        licence:
+          'Supplied by the uploader. SpaceNova records the file but makes no claim ' +
+          'about its licence or its accuracy.',
+      },
+    ],
+    thresholdsUsed: {
+      minElevationDeg: settings.minElevationDeg,
+      twilightThresholdDeg: settings.twilightThresholdDeg,
+      propagationHorizonDays: settings.propagationHorizonDays,
+    },
+    createdAt: frozenAt,
+    sealedAt: frozenAt,
+  };
+  await Dataset.create(dataset);
+  await touch(workspaceId, projectId);
+  return toDataset(dataset);
+}
