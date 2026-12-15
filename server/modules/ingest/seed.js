@@ -7,6 +7,7 @@ export default {
       ...source,
       health: {
         status: 'pending',
+        recordsStored: 0,
         requests: [],
         failures: [],
         validationFailures: [],

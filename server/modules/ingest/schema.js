@@ -17,6 +17,8 @@ export const DataSource = mongoose.model(
       ttlMinutes: Number,
       rateLimitPerHour: Number,
       enabled: Boolean,
+      /** Asked when a screen needs it, such as cloud cover for a place, instead of on a schedule. */
+      onDemand: Boolean,
       health: {
         status: String,
         lastAttemptAt: Date,
@@ -25,6 +27,8 @@ export const DataSource = mongoose.model(
         lastError: String,
         nextRunAt: Date,
         rateLimitedUntil: Date,
+        /** Records stored since the seed, new or changed ones only. */
+        recordsStored: Number,
         // Recent moments and timings, kept short: the screen counts the last hour or day of them.
         requests: [Date],
         failures: [Date],

@@ -22,6 +22,8 @@ export const config = {
   smtpUrl: production ? required('SMTP_URL') : env.SMTP_URL,
   mailFrom: env.MAIL_FROM || 'SpaceNova <no-reply@spacenova.example>',
   devAuth: env.DEV_AUTH === 'true',
+  // Off stops the scheduled fetching from the data providers, for working without a network.
+  ingest: env.INGEST !== 'off',
 };
 
 if (config.jwtSecret.length < 32) throw new Error('JWT_SECRET needs at least 32 characters.');

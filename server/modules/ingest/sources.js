@@ -65,6 +65,7 @@ export const SOURCES = [
     ttlMinutes: 60,
     rateLimitPerHour: 400,
     enabled: true,
+    onDemand: true,
   },
 ];
 
