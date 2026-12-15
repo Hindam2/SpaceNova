@@ -2,13 +2,24 @@ import { createHash, randomUUID } from 'node:crypto';
 import { citationFor } from '../../../src/lib/citation.js';
 import { ROW_LIMIT } from '../../../src/lib/parse-table.js';
 import { slug } from '../../../src/lib/random.js';
+import { config } from '../../lib/config.js';
 import { ApiError } from '../../lib/errors.js';
+import { sendMail } from '../../lib/mail.js';
+import { invitationMail } from '../../lib/mail-templates.js';
 import { getSettings } from '../../lib/settings.js';
 import { User } from '../auth/schema.js';
 import { objectsQuery } from '../catalog/schema.js';
 import { listObjects } from '../catalog/service.js';
 import { DataSource } from '../ingest/schema.js';
-import { Collaborator, Dataset, Note, Project, SavedQuery, Workspace } from './schema.js';
+import {
+  Collaborator,
+  Dataset,
+  Invitation,
+  Note,
+  Project,
+  SavedQuery,
+  Workspace,
+} from './schema.js';
 
 const newId = (name, fallback) => `${slug(name) || fallback}-${randomUUID().slice(0, 8)}`;
 const notFound = (what) => new ApiError(`${what} not found.`, { status: 404, code: 'not_found' });
@@ -107,16 +118,36 @@ async function withContents(projects) {
   }));
 }
 
+/**
+ * An invitation not yet taken up, as a collaborator row. Until then it shows only the address,
+ * so inviting someone never tells whether the address has an account.
+ */
+const toInvitation = ({ _id, email, access, invitedAt }) => ({
+  userId: _id,
+  name: email.split('@')[0],
+  email,
+  access,
+  invitedAt,
+  acceptedAt: null,
+});
+
+/** The people in a workspace, then the invitations still waiting. */
 async function collaboratorsOf(workspaceId) {
-  const members = await Collaborator.find({ workspaceId }).sort({ invitedAt: 1 }).lean();
+  const [members, invitations] = await Promise.all([
+    Collaborator.find({ workspaceId }).sort({ invitedAt: 1 }).lean(),
+    Invitation.find({ workspaceId }).sort({ invitedAt: 1 }).lean(),
+  ]);
   const names = await people(members.map(({ userId }) => userId));
-  return members.map(({ userId, access, invitedAt, acceptedAt }) => ({
-    userId,
-    ...names.get(userId),
-    access,
-    invitedAt,
-    acceptedAt: acceptedAt ?? null,
-  }));
+  return [
+    ...members.map(({ userId, access, invitedAt, acceptedAt }) => ({
+      userId,
+      ...names.get(userId),
+      access,
+      invitedAt,
+      acceptedAt: acceptedAt ?? null,
+    })),
+    ...invitations.map(toInvitation),
+  ];
 }
 
 const toWorkspace = ({ _id, ...workspace }, names) => ({
@@ -138,17 +169,19 @@ export async function listWorkspaces(userId) {
   const projects = await Project.find({ workspaceId: { $in: ids } }, { workspaceId: 1 }).lean();
   const home = new Map(projects.map(({ _id, workspaceId }) => [_id, workspaceId]));
   const inProjects = { projectId: { $in: [...home.keys()] } };
-  const [datasets, notes, members, names] = await Promise.all([
+  const inWorkspaces = { workspaceId: { $in: ids } };
+  const [datasets, notes, members, invitations, names] = await Promise.all([
     Dataset.find(inProjects, { projectId: 1 }).lean(),
     Note.find(inProjects, { projectId: 1 }).lean(),
-    Collaborator.find({ workspaceId: { $in: ids } }, { workspaceId: 1 }).lean(),
+    Collaborator.find(inWorkspaces, { workspaceId: 1 }).lean(),
+    Invitation.find(inWorkspaces, { workspaceId: 1 }).lean(),
     people(workspaces.map(({ ownerId }) => ownerId)),
   ]);
   const counts = {
     projectCount: tally(projects.map(({ workspaceId }) => workspaceId)),
     datasetCount: tally(datasets.map(({ projectId }) => home.get(projectId))),
     noteCount: tally(notes.map(({ projectId }) => home.get(projectId))),
-    collaboratorCount: tally(members.map(({ workspaceId }) => workspaceId)),
+    collaboratorCount: tally([...members, ...invitations].map(({ workspaceId }) => workspaceId)),
   };
 
   return workspaces.map((workspace) => ({
@@ -203,6 +236,7 @@ export async function deleteWorkspaces(ids) {
     Note.deleteMany(inProjects),
     Project.deleteMany({ workspaceId: { $in: ids } }),
     Collaborator.deleteMany({ workspaceId: { $in: ids } }),
+    Invitation.deleteMany({ workspaceId: { $in: ids } }),
     Workspace.deleteMany({ _id: { $in: ids } }),
   ]);
 }
@@ -496,4 +530,83 @@ export async function uploadDataset(user, workspaceId, projectId, input) {
   await Dataset.create(dataset);
   await touch(workspaceId, projectId);
   return toDataset(dataset);
+}
+
+/* Collaborators (SRS 5.7): invited by email with read or edit access. */
+
+const conflict = (message) => new ApiError(message, { status: 409, code: 'conflict' });
+
+/**
+ * Turn the invitations sent to this person's address into memberships. Person 1 signs in only
+ * accounts whose address is confirmed, so they reach whoever reads that inbox. Runs before every
+ * workspace route, so registering needs nothing from this module.
+ */
+export async function claimInvitations({ id, email }) {
+  const invitations = await Invitation.find({ email }).lean();
+  for (const { _id, workspaceId, access, invitedAt } of invitations) {
+    await Collaborator.updateOne(
+      { _id: `${workspaceId}:${id}` },
+      { $setOnInsert: { workspaceId, userId: id, access, invitedAt, acceptedAt: new Date() } },
+      { upsert: true },
+    );
+    await Invitation.deleteOne({ _id });
+  }
+}
+
+export async function invite(user, workspaceId, { email, access }) {
+  const { workspace, access: mine } = await membership(user.id, workspaceId);
+  ownerOnly(mine);
+  if (email === user.email) throw conflict('You own this workspace.');
+  const [account, waiting] = await Promise.all([
+    User.findOne({ email }, { _id: 1 }).lean(),
+    Invitation.exists({ workspaceId, email }),
+  ]);
+  const member = account && (await Collaborator.exists({ workspaceId, userId: account._id }));
+  if (waiting || member) throw conflict('That person is already a collaborator.');
+
+  const invitation = {
+    _id: `invite-${randomUUID().slice(0, 8)}`,
+    workspaceId,
+    email,
+    access,
+    invitedBy: user.id,
+    invitedAt: new Date(),
+  };
+  await Invitation.create(invitation);
+  const url = `${config.clientOrigin}/app/research/${workspaceId}`;
+  try {
+    const mail = invitationMail({
+      inviterName: user.name,
+      workspaceName: workspace.name,
+      access,
+      url,
+    });
+    await sendMail({ to: email, ...mail });
+  } catch (error) {
+    // An invitation nobody was told about would wait for ever.
+    await Invitation.deleteOne({ _id: invitation._id });
+    throw error;
+  }
+  return toInvitation(invitation);
+}
+
+/** Change a collaborator's access, or a waiting invitation's. The id is either's userId. */
+export async function updateCollaborator(userId, workspaceId, memberId, { access }) {
+  ownerOnly((await membership(userId, workspaceId)).access);
+  const [member, invitation] = await Promise.all([
+    Collaborator.updateOne({ workspaceId, userId: memberId }, { $set: { access } }),
+    Invitation.updateOne({ _id: memberId, workspaceId }, { $set: { access } }),
+  ]);
+  if (!member.matchedCount && !invitation.matchedCount) throw notFound('Collaborator');
+  return (await collaboratorsOf(workspaceId)).find((row) => row.userId === memberId);
+}
+
+export async function removeCollaborator(userId, workspaceId, memberId) {
+  ownerOnly((await membership(userId, workspaceId)).access);
+  const [member, invitation] = await Promise.all([
+    Collaborator.deleteOne({ workspaceId, userId: memberId }),
+    Invitation.deleteOne({ _id: memberId, workspaceId }),
+  ]);
+  if (!member.deletedCount && !invitation.deletedCount) throw notFound('Collaborator');
+  return { removed: true };
 }

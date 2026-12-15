@@ -41,6 +41,25 @@ export const Collaborator = mongoose.model(
   ),
 );
 
+/**
+ * An invitation by email, kept until someone signed in with that address opens their workspaces.
+ * The address need not have an account yet.
+ */
+export const Invitation = mongoose.model(
+  'Invitation',
+  new mongoose.Schema(
+    {
+      _id: String,
+      workspaceId: { type: String, required: true },
+      email: { type: String, required: true, index: true },
+      access: { type: String, enum: ['read', 'edit'], required: true },
+      invitedBy: String,
+      invitedAt: Date,
+    },
+    options,
+  ).index({ workspaceId: 1, email: 1 }, { unique: true }),
+);
+
 export const Project = mongoose.model(
   'Project',
   new mongoose.Schema(
@@ -233,6 +252,22 @@ export const uploadBody = Joi.object({
     label: Joi.string().max(200),
   }).required(),
 });
+
+const ACCESS = Joi.valid('read', 'edit').messages({ 'any.only': 'Choose read or edit access.' });
+const EMAIL = 'Enter a valid email address.';
+
+export const inviteBody = Joi.object({
+  email: Joi.string()
+    .trim()
+    .lowercase()
+    .max(254)
+    .email({ tlds: false })
+    .required()
+    .messages({ 'string.empty': EMAIL, 'string.email': EMAIL, 'string.max': EMAIL }),
+  access: ACCESS.default('read'),
+});
+
+export const accessBody = Joi.object({ access: ACCESS.required() });
 
 export const noteBody = Joi.object({
   title: named(3, 160, 'Give the note a title.', 'Keep the title to 160 characters.'),

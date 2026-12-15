@@ -96,3 +96,10 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   is kept whole (`sha256:` and 64 hex digits), not shortened as the fixture's label was. A body
   over Person 1's 10 MB JSON limit is refused (413), which also keeps a dataset clear of
   MongoDB's 16 MB document limit. Uploads follow the same never-changed rule.
+- **Collaborators.** Only the owner invites, changes access and removes people. Every
+  invitation is kept by address, whether or not the address has an account, and until it is
+  taken up it shows only the address, so inviting never tells whether someone is registered. It
+  is mailed with `sendMail`; if the mail fails, the invitation is withdrawn. Whoever signs in with
+  that address takes it up on their first request to any workspace route, which is safe because
+  Person 1 signs in only confirmed addresses. An Observer or Engineer has to be made a Researcher
+  first. A waiting invitation is changed or withdrawn by the id the collaborator list gives it.

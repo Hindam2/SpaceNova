@@ -2,7 +2,15 @@ import { Router } from 'express';
 import { requireCapability } from '../../lib/auth-context.js';
 import { send } from '../../lib/envelope.js';
 import { validate } from '../../lib/validate.js';
-import { freezeBody, noteBody, projectBody, uploadBody, workspaceBody } from './schema.js';
+import {
+  accessBody,
+  freezeBody,
+  inviteBody,
+  noteBody,
+  projectBody,
+  uploadBody,
+  workspaceBody,
+} from './schema.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -11,7 +19,10 @@ export default router;
 const LABEL = { sourceLabel: 'Research workspaces' };
 const PROJECT = '/workspaces/:workspaceId/projects/:projectId';
 
-router.use('/workspaces', requireCapability('research'));
+router.use('/workspaces', requireCapability('research'), async (req, res, next) => {
+  await service.claimInvitations(req.user);
+  next();
+});
 
 router.get('/workspaces', async (req, res) => {
   send(res, await service.listWorkspaces(req.user.id), LABEL);
@@ -67,4 +78,21 @@ router.post(`${PROJECT}/datasets/upload`, validate(uploadBody), async (req, res)
 router.get(`${PROJECT}/datasets/:datasetId`, async (req, res) => {
   const { workspaceId, projectId, datasetId } = req.params;
   send(res, await service.getDataset(req.user.id, workspaceId, projectId, datasetId));
+});
+
+const PEOPLE = '/workspaces/:workspaceId/collaborators';
+
+router.post(PEOPLE, validate(inviteBody), async (req, res) => {
+  res.status(201);
+  send(res, await service.invite(req.user, req.params.workspaceId, req.input));
+});
+
+router.patch(`${PEOPLE}/:userId`, validate(accessBody), async (req, res) => {
+  const { workspaceId, userId } = req.params;
+  send(res, await service.updateCollaborator(req.user.id, workspaceId, userId, req.input));
+});
+
+router.delete(`${PEOPLE}/:userId`, async (req, res) => {
+  const { workspaceId, userId } = req.params;
+  send(res, await service.removeCollaborator(req.user.id, workspaceId, userId));
 });
