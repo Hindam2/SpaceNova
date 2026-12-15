@@ -18,16 +18,21 @@ export const FIXTURE_CATALOG = 'fixture-catalogue';
 
 const DAY = 86_400_000;
 
-/** Add the objects a provider lists for the first time. An object that exists keeps every field a person decided. */
+/**
+ * Add the objects a provider lists for the first time. An object that exists takes the provider's
+ * designator, and its name unless an Admin corrected it; every other field stays as people set it.
+ */
 async function addObjects(objects) {
   if (!objects.length) return [];
   const result = await SpaceObject.bulkWrite(
-    objects.map((object) => ({
+    objects.map(({ name, intlDes, ...object }) => ({
       updateOne: {
         filter: { noradId: object.noradId },
         update: {
+          $set: { intlDes },
           $setOnInsert: {
-            _id: slug(`${object.noradId}-${object.name}`),
+            _id: slug(`${object.noradId}-${name}`),
+            name,
             ...object,
             operator: null,
             country: null,
@@ -39,6 +44,14 @@ async function addObjects(objects) {
           },
         },
         upsert: true,
+      },
+    })),
+  );
+  await SpaceObject.bulkWrite(
+    objects.map(({ noradId, name }) => ({
+      updateOne: {
+        filter: { noradId, correctedFields: { $ne: 'name' } },
+        update: { $set: { name } },
       },
     })),
   );

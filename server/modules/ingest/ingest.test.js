@@ -53,6 +53,12 @@ describe('element sets', () => {
       dataSource: 'celestrak-gp',
       elementSet: { source: 'celestrak-gp' },
     });
+    // The seed had this object's name and designator wrong, and nobody had corrected them.
+    expect(await SpaceObject.findOne({ noradId: 43249 }).lean()).toMatchObject({
+      _id: '43249-iridium-133',
+      name: 'IRIDIUM 144',
+      intlDes: '2018-030A',
+    });
     // An object of the fixtures that no provider delivered keeps its generated history.
     expect(
       await ElementSet.countDocuments({ objectId: '53012-starlink-4217', source: 'fixture' }),
@@ -83,14 +89,17 @@ describe('element sets', () => {
     expect((await SpaceObject.findById(ISS).lean()).elementSet.id).toBe(newest._id);
   });
 
-  test('a run keeps what an Admin corrected and changes only the orbit', async () => {
+  test('a run keeps what an Admin corrected', async () => {
     const corrected = {
       name: 'International Space Station',
       operator: 'CSA',
       country: 'Canada',
       status: 'inactive',
     };
-    await SpaceObject.updateOne({ _id: ISS }, corrected);
+    await SpaceObject.updateOne(
+      { _id: ISS },
+      { ...corrected, correctedFields: ['name', 'operator', 'country', 'status'] },
+    );
     await runSource('celestrak-gp', { get: issLater(12), now: RECORDED });
 
     const iss = await SpaceObject.findById(ISS).lean();

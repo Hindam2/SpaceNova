@@ -61,6 +61,8 @@ export const SpaceObject = mongoose.model(
       /** The source that delivered the current element set: fixture-catalogue until a provider does. */
       dataSource: String,
       trackable: Boolean,
+      /** The fields an Admin corrected, which a provider no longer changes. */
+      correctedFields: [String],
     },
     { versionKey: false },
   ),

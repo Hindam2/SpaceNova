@@ -42,7 +42,7 @@ async function state(now) {
     getSettings(),
     DataSource.find({ _id: { $in: SOURCES } }).lean(),
   ]);
-  const live = sources.some((source) => source.health?.lastSuccessAt);
+  const live = delivered(sources);
   return {
     settings,
     live,
@@ -55,15 +55,21 @@ async function state(now) {
   };
 }
 
+const delivered = (sources) => sources.some((source) => source.health?.lastSuccessAt);
+
+/** Whether a provider has delivered element sets yet, so the catalog is no longer the fixture. */
+export const elementsDelivered = async () =>
+  delivered(await DataSource.find({ _id: { $in: SOURCES } }, 'health.lastSuccessAt').lean());
+
 const toObject = ({ _id, ...object }, settings, now) => ({
   id: _id,
   ...object,
   freshness: object.elementSet ? freshnessOf(object.elementSet.epoch, now, settings) : null,
 });
 
-/** A name, designator, operator, country or category with the text in it, or a catalog number. */
-function search(q) {
-  const filter = textFilter(q, ['name', 'intlDes', 'operator', 'country', 'categoryLabel']);
+/** Objects with the text in one of these fields, or in their catalog number. */
+export function search(q, fields = ['name', 'intlDes', 'operator', 'country', 'categoryLabel']) {
+  const filter = textFilter(q, fields);
   if (/^\d+$/.test(q ?? '')) {
     filter.$or.push({ $expr: { $regexMatch: { input: { $toString: '$noradId' }, regex: q } } });
   }
