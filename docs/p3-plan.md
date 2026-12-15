@@ -119,3 +119,10 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   before the other ends plus the gap, and both are marked, so either can be cancelled (A.9 and
   E.4). A pass that never rises to the minimum elevation is `below-minimum`: it is not tasked,
   so it takes no part. The seed stores the deliberate pair as booked.
+- **Vehicle designs.** Each Engineer's own, as SRS C.3 has it: another Engineer's design is not
+  found. A design keeps the component id and unit count of each part, bottom first. The slot ids
+  the builder gives its parts stay on the screen. The list totals and the staging analysis come
+  from the same engine the screens use, worked out on every read. Saving replaces the whole
+  design (`PUT`), as the builder saves it. The builder shows only an error's message, so the first
+  rule a design breaks is the message. The component library is served as it is bundled, at
+  `/api/vehicles/components`.

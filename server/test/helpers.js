@@ -20,6 +20,7 @@ export const api = {
   get: call('get'),
   post: call('post'),
   patch: call('patch'),
+  put: call('put'),
   delete: call('delete'),
 };
 
@@ -30,6 +31,7 @@ export function as(user) {
     get: (path) => signed(api.get(path)),
     post: (path, body) => signed(api.post(path)).send(body),
     patch: (path, body) => signed(api.patch(path)).send(body),
+    put: (path, body) => signed(api.put(path)).send(body),
     delete: (path) => signed(api.delete(path)),
   };
 }
