@@ -56,3 +56,12 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   unsets the first. Deleting the default passes it to the next by name, and the last location
   cannot be deleted (409), as in the fixture. The list puts the default first, then the rest by
   name. Sites are GeoJSON points with a 2dsphere index, so "sites near here" is one query.
+- **Plans.** A plan points at its site, so it follows corrections to the site, and a site that
+  saved plans use cannot be deleted (409). The thresholds in force are copied into the plan when
+  it is saved: the site's own minimum elevation, the platform's twilight threshold and
+  propagation horizon, and the plan's minimum score and visible-only switch. After that a plan is
+  renamed or annotated; watching something else makes a new plan. A plan spans at most the
+  propagation horizon.
+- **Opening a plan.** The plan page asks Person 4's `passes.plan`, whose fixture reads the
+  browser's own plans. Until Person 4's route exists, task 14 lets that fixture read the plan
+  through the plans module, so a plan saved on the server opens too.

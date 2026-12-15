@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { slug } from '../../../src/lib/random.js';
 import { ApiError } from '../../lib/errors.js';
 import { getSettings } from '../../lib/settings.js';
+import { Plan } from '../plans/schema.js';
 import { Location } from './schema.js';
 
 // The default site first, as the screens and the site switcher expect.
@@ -67,6 +68,16 @@ export async function removeLocation(userId, id) {
   const location = await ownLocation(userId, id);
   if ((await Location.countDocuments({ userId })) === 1) {
     throw new ApiError('Keep at least one observer location.', { status: 409, code: 'conflict' });
+  }
+  // A plan without its site could not be opened again.
+  const planned = await Plan.countDocuments({ userId, locationId: id });
+  if (planned) {
+    throw new ApiError(
+      planned === 1
+        ? 'A saved plan uses this location. Delete the plan first.'
+        : `${planned} saved plans use this location. Delete them first.`,
+      { status: 409, code: 'in_use' },
+    );
   }
   await Location.deleteOne({ _id: id, userId });
   if (location.isDefault) {

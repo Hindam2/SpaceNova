@@ -88,12 +88,12 @@ test('a wrong value gets its message under the field', async () => {
 });
 
 test('a new default takes over, and a moved site keeps what was not changed', async () => {
-  await layla.patch('/api/locations/fayoum-desert-site', { isDefault: true }).expect(200);
+  await layla.patch('/api/locations/saint-catherine-highland', { isDefault: true }).expect(200);
   const { body } = await layla.get('/api/locations');
   expect(body.data.filter((site) => site.isDefault).map(({ id }) => id)).toEqual([
-    'fayoum-desert-site',
+    'saint-catherine-highland',
   ]);
-  expect(body.data[0].id).toBe('fayoum-desert-site');
+  expect(body.data[0].id).toBe('saint-catherine-highland');
 
   const { body: moved } = await layla
     .patch('/api/locations/cairo-rooftop', { latitude: 30.05, horizonMask: new Array(36).fill(3) })
@@ -106,7 +106,7 @@ test("someone else's location is not found, the last one stays, and the default 
   await chen.patch('/api/locations/cairo-rooftop', { name: 'Mine now' }).expect(404);
   await chen.delete('/api/locations/cairo-rooftop').expect(404);
 
-  await layla.delete('/api/locations/fayoum-desert-site').expect(200);
+  await layla.delete('/api/locations/saint-catherine-highland').expect(200);
   const { body } = await layla.get('/api/locations');
   expect(body.data[0]).toMatchObject({ id: 'alexandria-seafront', isDefault: true });
 
