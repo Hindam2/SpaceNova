@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { slug } from '../../../src/lib/random.js';
 import { ApiError } from '../../lib/errors.js';
+import { onUserDeleted } from '../../lib/events.js';
 import { getSettings } from '../../lib/settings.js';
 import { User } from '../auth/schema.js';
 import { SpaceObject } from '../catalog/schema.js';
@@ -181,3 +182,12 @@ export async function cancelBooking(id) {
   if (!deletedCount) throw notFound('Booking');
   return { cancelled: true };
 }
+
+/** A deleted account takes the stations it owns, with their bookings, and the bookings it asked for. */
+onUserDeleted(async (userId) => {
+  const owned = await GroundStation.find({ ownerId: userId }, { _id: 1 }).lean();
+  await Booking.deleteMany({
+    $or: [{ stationId: { $in: owned.map(({ _id }) => _id) } }, { requestedById: userId }],
+  });
+  await GroundStation.deleteMany({ ownerId: userId });
+});

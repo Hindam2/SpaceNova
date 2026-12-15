@@ -11,6 +11,7 @@ const PERSONAL = {
   notes: 'authorId',
   collaborators: 'userId',
   groundstations: 'ownerId',
+  bookings: 'requestedById',
   vehicledesigns: 'ownerId',
   assistantconversations: 'userId',
   assistantusage: 'userId',

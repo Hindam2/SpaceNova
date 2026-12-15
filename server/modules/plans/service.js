@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { slug } from '../../../src/lib/random.js';
 import { ApiError } from '../../lib/errors.js';
+import { onUserDeleted } from '../../lib/events.js';
 import { getSettings } from '../../lib/settings.js';
 import { SpaceObject } from '../catalog/schema.js';
 import { Location } from '../locations/schema.js';
@@ -97,3 +98,7 @@ export async function removePlan(userId, id) {
   if (!deletedCount) throw notFound();
   return { removed: true };
 }
+
+onUserDeleted(async (userId) => {
+  await Plan.deleteMany({ userId });
+});

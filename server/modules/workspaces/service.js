@@ -4,6 +4,7 @@ import { ROW_LIMIT } from '../../../src/lib/parse-table.js';
 import { slug } from '../../../src/lib/random.js';
 import { config } from '../../lib/config.js';
 import { ApiError } from '../../lib/errors.js';
+import { onUserDeleted } from '../../lib/events.js';
 import { sendMail } from '../../lib/mail.js';
 import { invitationMail } from '../../lib/mail-templates.js';
 import { getSettings } from '../../lib/settings.js';
@@ -622,3 +623,16 @@ export async function removeCollaborator(userId, workspaceId, memberId) {
   if (!member.deletedCount && !invitation.deletedCount) throw notFound('Collaborator');
   return { removed: true };
 }
+
+/**
+ * A deleted account takes the workspaces it owns, its memberships and notes in other workspaces,
+ * and invitations to its address. A dataset it froze elsewhere is that workspace's sealed record.
+ */
+onUserDeleted(async (userId) => {
+  const owned = await Workspace.find({ ownerId: userId }, { _id: 1 }).lean();
+  await deleteWorkspaces(owned.map(({ _id }) => _id));
+  await Collaborator.deleteMany({ userId });
+  await Note.deleteMany({ authorId: userId });
+  const user = await User.findById(userId, { email: 1 }).lean();
+  if (user) await Invitation.deleteMany({ email: user.email });
+});

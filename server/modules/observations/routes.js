@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { writeAudit } from '../../lib/audit.js';
 import { requireCapability } from '../../lib/auth-context.js';
 import { send } from '../../lib/envelope.js';
 import { validate } from '../../lib/validate.js';
@@ -21,4 +22,16 @@ router.post('/observations', validate(entryBody), async (req, res) => {
 
 router.delete('/observations/:id', async (req, res) => {
   send(res, await service.removeEntry(req.user.id, req.params.id));
+});
+
+/** For the success model (P4). An administrative action, so it is in the audit log (SRS 4.12.5). */
+router.get('/admin/observations/export', requireCapability('admin'), async (req, res) => {
+  const { count, text } = await service.anonymisedLog();
+  await writeAudit({
+    actorId: req.user.id,
+    action: 'observations.export',
+    targetRef: 'observations',
+    detail: `Exported ${count} log entries for the success model, without ids or names, sites to whole degrees.`,
+  });
+  res.attachment('observations-anonymised.csv').send(text);
 });

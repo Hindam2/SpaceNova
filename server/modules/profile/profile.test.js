@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { onUserDeleted } from '../../lib/events.js';
 import { sendMail } from '../../lib/mail.js';
@@ -114,6 +115,10 @@ describe('DELETE /api/me', () => {
     const cookies = await signIn(email);
     await api.post('/api/auth/forgot-password').send({ email }).expect(200);
     await mailedToken(email);
+    // The assistant (P5) has no handler yet, so its records of the person stay and are logged.
+    await mongoose.connection
+      .collection('assistantconversations')
+      .insertOne({ userId: 'layla-haddad' });
     const first = vi.fn();
     const second = vi.fn();
     onUserDeleted(first);
@@ -131,10 +136,10 @@ describe('DELETE /api/me', () => {
     expect(await User.findById(userId)).toBeNull();
     expect(await Session.countDocuments({ userId })).toBe(0);
     expect(await EmailToken.countDocuments({ userId })).toBe(0);
-    // No track has registered a handler for these yet, so the log names them.
     const log = warn.mock.calls.flat().join('\n');
+    expect(log).toContain('assistantconversations');
     for (const collection of ['locations', 'plans', 'observations'])
-      expect(log).toContain(collection);
+      expect(log).not.toContain(collection);
     warn.mockRestore();
   });
 

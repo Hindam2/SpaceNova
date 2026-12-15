@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { csvText } from '../../../src/lib/download.js';
 import { ApiError } from '../../lib/errors.js';
+import { onUserDeleted } from '../../lib/events.js';
 import { findPage, textFilter } from '../../lib/query.js';
 import { ElementSet, SpaceObject } from '../catalog/schema.js';
 import { Location } from '../locations/schema.js';
@@ -117,4 +119,39 @@ export async function removeEntry(userId, id) {
   const { deletedCount } = await Observation.deleteOne({ _id: id, userId });
   if (!deletedCount) throw notFound();
   return { removed: true };
+}
+
+onUserDeleted(async (userId) => {
+  await Observation.deleteMany({ userId });
+});
+
+/** The columns of the anonymised log. Ids, the site's name and height, and free text stay out. */
+const ANONYMOUS = [
+  'observedAt',
+  'objectId',
+  'objectName',
+  'noradId',
+  'outcome',
+  'predictedMaxElevation',
+  'observedMaxElevation',
+  'acquisitionErrorSeconds',
+  'estimatedMagnitude',
+  'magnitude',
+  'cloudCover',
+  'seeing',
+  'elementSetAgeHours',
+  'latitude',
+  'longitude',
+].map((key) => ({ header: key, key }));
+
+/** Every observer's log as CSV, for the success model, with each site to whole degrees. */
+export async function anonymisedLog() {
+  const entries = await Observation.find().sort({ observedAt: 1, _id: 1 }).lean();
+  const rows = entries.map(({ observedAt, site, ...entry }) => ({
+    ...entry,
+    observedAt: observedAt.toISOString(),
+    latitude: Math.round(site.latitude),
+    longitude: Math.round(site.longitude),
+  }));
+  return { count: rows.length, text: csvText(rows, ANONYMOUS) };
 }

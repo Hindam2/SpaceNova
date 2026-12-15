@@ -3,6 +3,7 @@ import { analyseVehicle } from '../../../src/engine/vehicle.js';
 import { slug } from '../../../src/lib/random.js';
 import { resolveStack } from '../../../src/mock/vehicles.js';
 import { ApiError } from '../../lib/errors.js';
+import { onUserDeleted } from '../../lib/events.js';
 import { VehicleDesign } from './schema.js';
 
 const notFound = () => new ApiError('Design not found.', { status: 404, code: 'not_found' });
@@ -67,3 +68,7 @@ export async function removeDesign(userId, id) {
   if (!deletedCount) throw notFound();
   return { removed: true };
 }
+
+onUserDeleted(async (userId) => {
+  await VehicleDesign.deleteMany({ ownerId: userId });
+});

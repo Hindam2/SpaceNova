@@ -126,3 +126,16 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   design (`PUT`), as the builder saves it. The builder shows only an error's message, so the first
   rule a design breaks is the message. The component library is served as it is bundled, at
   `/api/vehicles/components`.
+- **Deleting an account.** Each P3 module registers its own handler. A person's locations,
+  plans, log and designs go. So do the workspaces they own, with everything in them, their
+  memberships and notes in other workspaces, and invitations to their address. Last go the
+  stations they own, with their bookings, and the bookings they asked for. A dataset they froze in
+  somebody else's workspace stays: it is that workspace's sealed record, and the profile page
+  says their name is shown on datasets they share. `bookings` joined P1's list of personal
+  collections, so a booking left behind is logged.
+- **Anonymised export.** `GET /api/admin/observations/export` is every observer's log as CSV, for
+  the success model (P4). It has no ids, no site name or height, no equipment or notes, and each
+  site is rounded to whole degrees. The columns are a list of what may go out, so a field added
+  later stays in. An export is an administrative action, so it goes into the audit log (SRS
+  4.12.5). It shows under its own key, because adding it to `AUDIT_ACTIONS` would redraw the
+  seeded audit log.
