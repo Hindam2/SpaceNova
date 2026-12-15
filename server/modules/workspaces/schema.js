@@ -116,14 +116,13 @@ const provenance = new mongoose.Schema(
 );
 
 /**
- * MongoDB accepts a dataset only within a minute of its seal, so recording one works and any
- * later change is refused, whoever makes it. Deleting is not a change: a deleted workspace still
- * takes its datasets with it.
+ * MongoDB refuses a dataset without its seal. It cannot refuse a later change by itself: a
+ * validator sees only the new document, and MongoDB fixes `$$NOW` when it takes on a validator,
+ * so a rule on the time refuses every new dataset from a minute after it is put on. The model
+ * refuses changes, as it does for the audit log. Deleting is not a change: a deleted workspace
+ * still takes its datasets with it.
  */
-export const SEALED = {
-  sealedAt: { $type: 'date' },
-  $expr: { $lte: [{ $abs: { $subtract: ['$$NOW', '$sealedAt'] } }, 60_000] },
-};
+export const SEALED = { sealedAt: { $type: 'date' } };
 const RULE = { validator: SEALED, validationLevel: 'strict', validationAction: 'error' };
 
 /** Put the rule on the collection, which may be older than the rule. */

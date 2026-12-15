@@ -1,8 +1,8 @@
 import { sealDatasets } from './schema.js';
 
 /**
- * The seeded datasets, sealed now, so MongoDB's rule for datasets accepts them. Seeding also puts
- * that rule on a database that is older than it.
+ * The seeded datasets, each with the seal that MongoDB's rule for datasets wants. Seeding also
+ * puts that rule on a database that is older than it.
  */
 export default {
   datasets: async ({ workspaces }) => {

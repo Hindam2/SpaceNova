@@ -85,10 +85,13 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   with its endpoint, last delivery and licence. The citation comes from `src/lib/citation.js`,
   which the fixture now uses too.
 - **Never changed.** No route changes or deletes a dataset; a correction is a new one beside it.
-  The model refuses every update. MongoDB's validator accepts a dataset only within a minute of
-  its `sealedAt`, so after that any change is refused whoever sends it, and an unsealed insert
-  is refused at once. Seeding seals the seeded datasets and puts the rule on an older database.
-  Deleting a workspace still deletes its datasets.
+  The model refuses every update, as it does for the audit log, and MongoDB refuses a dataset
+  without its `sealedAt`. MongoDB cannot refuse a later change by itself: a validator sees only
+  the new document. A first rule compared `sealedAt` with `$$NOW`, but MongoDB fixes `$$NOW` when
+  it takes on a validator, so from a minute after seeding it refused every new dataset. The tests
+  ran inside that minute; the browser check found it. Seeding seals the seeded datasets
+  and puts the rule on an older database, so a database seeded with the first rule needs
+  `npm run seed` again. Deleting a workspace still deletes its datasets.
 - **Uploads.** The browser parses the file as before and sends the columns, up to 5,000 rows,
   the full row count, the file's size and its digest. The server refuses a file over 25 MB, more
   rows than that, a row count smaller than the rows, and rows with undeclared columns or nested
