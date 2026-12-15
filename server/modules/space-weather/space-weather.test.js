@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { kpBand, xrayClass } from '../../../src/mock/weather.js';
 import { api } from '../../test/helpers.js';
 import { sampleGet } from '../ingest/samples/index.js';
@@ -6,6 +6,9 @@ import { DataSource } from '../ingest/schema.js';
 import { runSource } from '../ingest/service.js';
 
 /* The space weather summary, first on the seed, then after a recorded NOAA run. */
+
+const RECORDED = new Date('2026-12-15T16:40:00Z');
+afterEach(() => vi.useRealTimers());
 
 test('before NOAA has delivered, the summary is the newest fixture sample', async () => {
   const { body } = await api.get('/api/space-weather').expect(200);
@@ -21,6 +24,8 @@ test('before NOAA has delivered, the summary is the newest fixture sample', asyn
 });
 
 test('after a recorded run it gives the newest observed values', async () => {
+  // Which Kp rows are already past depends on the time, so the recording is read as of its own.
+  vi.useFakeTimers({ toFake: ['Date'], now: RECORDED });
   await runSource('noaa-swpc', { get: sampleGet() });
   const { body } = await api.get('/api/space-weather').expect(200);
 
