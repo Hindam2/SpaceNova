@@ -77,3 +77,15 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   datasets. Read access opens and exports. A note is removed by its author or the owner, and only
   the owner deletes the workspace, with everything in it. The list puts the most recently changed
   workspace first; a new project, note or dataset counts as a change.
+- **Frozen datasets.** Freezing runs the query on the server, through Person 2's catalog search,
+  whatever row count the screen last saw. Only catalog queries run so far: pass and element-set
+  queries are refused with a message until their server routes exist. A snapshot keeps twelve
+  columns (with the epoch of each object's element set, so it can be reproduced), up to 5,000
+  rows as an upload does, the count of all, a SHA-256 of the rows, and the source of the objects
+  with its endpoint, last delivery and licence. The citation comes from `src/lib/citation.js`,
+  which the fixture now uses too.
+- **Never changed.** No route changes or deletes a dataset; a correction is a new one beside it.
+  The model refuses every update. MongoDB's validator accepts a dataset only within a minute of
+  its `sealedAt`, so after that any change is refused whoever sends it, and an unsealed insert
+  is refused at once. Seeding seals the seeded datasets and puts the rule on an older database.
+  Deleting a workspace still deletes its datasets.

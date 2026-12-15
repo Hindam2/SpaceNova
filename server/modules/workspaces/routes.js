@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireCapability } from '../../lib/auth-context.js';
 import { send } from '../../lib/envelope.js';
 import { validate } from '../../lib/validate.js';
-import { noteBody, projectBody, workspaceBody } from './schema.js';
+import { freezeBody, noteBody, projectBody, workspaceBody } from './schema.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -49,4 +49,16 @@ router.post(`${PROJECT}/notes`, validate(noteBody), async (req, res) => {
 router.delete(`${PROJECT}/notes/:noteId`, async (req, res) => {
   const { workspaceId, projectId, noteId } = req.params;
   send(res, await service.removeNote(req.user.id, workspaceId, projectId, noteId));
+});
+
+router.post(`${PROJECT}/datasets`, validate(freezeBody), async (req, res) => {
+  const { workspaceId, projectId } = req.params;
+  res.status(201);
+  send(res, await service.freezeDataset(req.user, workspaceId, projectId, req.input));
+});
+
+// There is no route that changes a dataset: a correction is a new dataset beside it.
+router.get(`${PROJECT}/datasets/:datasetId`, async (req, res) => {
+  const { workspaceId, projectId, datasetId } = req.params;
+  send(res, await service.getDataset(req.user.id, workspaceId, projectId, datasetId));
 });

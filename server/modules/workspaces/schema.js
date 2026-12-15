@@ -1,5 +1,6 @@
 import Joi from 'joi';
 import mongoose from 'mongoose';
+import { ApiError } from '../../lib/errors.js';
 
 /*
  * Research workspaces (SRS 5.7): private to the owner and the people they invite. The seed keeps
@@ -95,35 +96,79 @@ const provenance = new mongoose.Schema(
   { _id: false },
 );
 
+/**
+ * MongoDB accepts a dataset only within a minute of its seal, so recording one works and any
+ * later change is refused, whoever makes it. Deleting is not a change: a deleted workspace still
+ * takes its datasets with it.
+ */
+export const SEALED = {
+  sealedAt: { $type: 'date' },
+  $expr: { $lte: [{ $abs: { $subtract: ['$$NOW', '$sealedAt'] } }, 60_000] },
+};
+const RULE = { validator: SEALED, validationLevel: 'strict', validationAction: 'error' };
+
+/** Put the rule on the collection, which may be older than the rule. */
+export async function sealDatasets() {
+  const { db } = mongoose.connection;
+  if (!(await db.listCollections({ name: 'datasets' }).hasNext())) {
+    await db.createCollection('datasets');
+  }
+  await db.command({ collMod: 'datasets', ...RULE });
+}
+
+const neverChanged = () => {
+  throw new ApiError('A dataset is never changed once it is frozen.', {
+    status: 409,
+    code: 'immutable',
+  });
+};
+
 /** A frozen query result or an uploaded file. createdAt is the moment it was frozen. */
-export const Dataset = mongoose.model(
-  'Dataset',
-  new mongoose.Schema(
-    {
-      _id: String,
-      projectId: { type: String, required: true, index: true },
-      origin: { type: String, enum: ['query', 'upload'], required: true },
-      name: { type: String, required: true },
-      queryLabel: String,
-      queryKind: String,
-      queryJson: String,
-      rowCount: Number,
-      columns: Number,
-      sizeBytes: Number,
-      frozenBy: String,
-      immutable: { type: Boolean, default: true },
-      checksum: String,
-      provenance: [provenance],
-      thresholdsUsed: {
-        minElevationDeg: Number,
-        twilightThresholdDeg: Number,
-        propagationHorizonDays: Number,
-      },
-      createdAt: Date,
+const datasetSchema = new mongoose.Schema(
+  {
+    _id: String,
+    projectId: { type: String, required: true, index: true },
+    origin: { type: String, enum: ['query', 'upload'], required: true },
+    name: { type: String, required: true },
+    queryLabel: String,
+    queryKind: String,
+    queryJson: String,
+    rowCount: Number,
+    columns: Number,
+    sizeBytes: Number,
+    frozenBy: String,
+    immutable: { type: Boolean, default: true },
+    checksum: String,
+    provenance: [provenance],
+    thresholdsUsed: {
+      minElevationDeg: Number,
+      twilightThresholdDeg: Number,
+      propagationHorizonDays: Number,
     },
-    options,
-  ),
+    // The columns and up to ROW_LIMIT rows. rowCount counts them all.
+    fields: [
+      new mongoose.Schema(
+        { name: String, type: { type: String }, nullCount: Number },
+        { _id: false },
+      ),
+    ],
+    rows: [mongoose.Schema.Types.Mixed],
+    rowsStored: Number,
+    rowsTruncated: Boolean,
+    checksumAlgorithm: String,
+    createdAt: Date,
+    sealedAt: Date,
+  },
+  { ...options, collectionOptions: RULE },
 );
+datasetSchema.pre(
+  ['updateOne', 'updateMany', 'findOneAndUpdate', 'replaceOne', 'findOneAndReplace'],
+  neverChanged,
+);
+datasetSchema.pre('save', function () {
+  if (!this.isNew) neverChanged();
+});
+export const Dataset = mongoose.model('Dataset', datasetSchema);
 
 const text = (max) => Joi.string().trim().allow('').max(max).default('');
 /** A required text: one message when it is empty or too short, another when it is too long. */
@@ -143,6 +188,14 @@ export const workspaceBody = Joi.object({
 export const projectBody = Joi.object({
   name: named(2, 120, 'Give the project a name.', 'Keep the name to 120 characters.'),
   description: text(2000),
+});
+
+// The screen also sends the row count it last saw. The server counts for itself.
+export const freezeBody = Joi.object({
+  queryLabel: Joi.string().trim().max(160).empty('').default('Ad hoc query'),
+  queryKind: Joi.string().default('catalog'),
+  queryJson: Joi.string().max(5000).empty('').default('{}'),
+  rowCount: Joi.any().strip(),
 });
 
 export const noteBody = Joi.object({

@@ -1,7 +1,13 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { citationFor } from '../../../src/lib/citation.js';
+import { ROW_LIMIT } from '../../../src/lib/parse-table.js';
 import { slug } from '../../../src/lib/random.js';
 import { ApiError } from '../../lib/errors.js';
+import { getSettings } from '../../lib/settings.js';
 import { User } from '../auth/schema.js';
+import { objectsQuery } from '../catalog/schema.js';
+import { listObjects } from '../catalog/service.js';
+import { DataSource } from '../ingest/schema.js';
 import { Collaborator, Dataset, Note, Project, SavedQuery, Workspace } from './schema.js';
 
 const newId = (name, fallback) => `${slug(name) || fallback}-${randomUUID().slice(0, 8)}`;
@@ -55,7 +61,7 @@ export async function touch(workspaceId, projectId) {
 
 /* The records in the shapes src/api/workspaces.js gives the screens. */
 
-export const toDataset = ({ _id, projectId, createdAt, ...dataset }) => ({
+export const toDataset = ({ _id, projectId, createdAt, sealedAt, ...dataset }) => ({
   id: _id,
   ...dataset,
   frozenAt: createdAt,
@@ -270,4 +276,142 @@ export async function removeNote(userId, workspaceId, projectId, noteId) {
   }
   await Note.deleteOne({ _id: noteId });
   return { removed: true };
+}
+
+/* Frozen datasets (SRS 5.7): a query's answer, kept as it was, with where it came from. */
+
+/** The columns a frozen catalog query keeps, with the types the upload parser uses. */
+const COLUMNS = {
+  noradId: 'integer',
+  name: 'text',
+  intlDes: 'text',
+  type: 'text',
+  orbitClass: 'text',
+  country: 'text',
+  status: 'text',
+  perigeeKm: 'number',
+  apogeeKm: 'number',
+  inclination: 'number',
+  periodMinutes: 'number',
+  // The element set the orbit figures come from, so the snapshot can be reproduced.
+  elementSetEpoch: 'timestamp',
+};
+
+const FIXTURE_SOURCE = {
+  source: 'Bundled fixture catalogue',
+  endpoint: 'local://fixtures/objects',
+  licence: 'Fixture data, no redistribution restriction',
+};
+
+const badQuery = (message) => new ApiError(message, { status: 422, code: 'invalid_query' });
+
+/** Every object a catalog query finds, up to ROW_LIMIT, and how many it found in all. */
+async function runCatalogQuery(queryJson) {
+  let query;
+  try {
+    query = JSON.parse(queryJson);
+  } catch {
+    throw badQuery('This query is not valid JSON.');
+  }
+  const { value, error } = objectsQuery.validate(query);
+  if (error) throw badQuery(`This query cannot run: ${error.message}.`);
+  const { data } = await listObjects({ ...value, page: 1, pageSize: ROW_LIMIT });
+  return data;
+}
+
+const toRow = (object) => ({
+  ...Object.fromEntries(Object.keys(COLUMNS).map((key) => [key, object[key] ?? null])),
+  elementSetEpoch: object.elementSet?.epoch?.toISOString() ?? null,
+});
+
+/** Each source that delivered one of the objects, as of its last delivery. */
+async function provenanceOf(objects, frozenAt) {
+  const used = [...new Set(objects.map(({ dataSource }) => dataSource))];
+  const sources = await DataSource.find({ _id: { $in: used } }).lean();
+  return used.map((id) => {
+    const source = sources.find(({ _id }) => _id === id);
+    if (!source) return { ...FIXTURE_SOURCE, retrievedAt: frozenAt };
+    const { name, endpoint, licence, health } = source;
+    return { source: name, endpoint, retrievedAt: health?.lastSuccessAt ?? frozenAt, licence };
+  });
+}
+
+/** Run a catalog query and keep its answer, which is never changed again. */
+export async function freezeDataset(user, workspaceId, projectId, input) {
+  const { queryLabel, queryKind, queryJson } = input;
+  mayEdit((await membership(user.id, workspaceId)).access);
+  await findProject(workspaceId, projectId);
+  if (queryKind !== 'catalog') {
+    throw new ApiError(
+      'Only catalog queries can be frozen so far. Pass and element-set queries wait for their server routes.',
+      { status: 422, code: 'unsupported_query' },
+    );
+  }
+
+  const found = await runCatalogQuery(queryJson);
+  const frozenAt = new Date();
+  const [settings, earlier, provenance] = await Promise.all([
+    getSettings(),
+    Dataset.countDocuments({ projectId }),
+    provenanceOf(found.rows, frozenAt),
+  ]);
+  const rows = found.rows.map(toRow);
+  const json = JSON.stringify(rows);
+  const dataset = {
+    _id: newId(queryLabel, 'snapshot'),
+    projectId,
+    origin: 'query',
+    name: `${queryLabel} (snapshot ${earlier + 1})`,
+    queryLabel,
+    queryKind,
+    queryJson,
+    rowCount: found.total,
+    rowsStored: rows.length,
+    rowsTruncated: found.total > rows.length,
+    columns: Object.keys(COLUMNS).length,
+    fields: Object.entries(COLUMNS).map(([name, type]) => ({
+      name,
+      type,
+      nullCount: rows.filter((row) => row[name] === null).length,
+    })),
+    rows,
+    sizeBytes: Buffer.byteLength(json),
+    frozenBy: user.name,
+    immutable: true,
+    checksum: `sha256:${createHash('sha256').update(json).digest('hex')}`,
+    checksumAlgorithm: 'sha256',
+    provenance,
+    thresholdsUsed: {
+      minElevationDeg: settings.minElevationDeg,
+      twilightThresholdDeg: settings.twilightThresholdDeg,
+      propagationHorizonDays: settings.propagationHorizonDays,
+    },
+    createdAt: frozenAt,
+    sealedAt: frozenAt,
+  };
+  await Dataset.create(dataset);
+  await Promise.all([
+    SavedQuery.updateMany(
+      { projectId, 'definition.kind': queryKind, 'definition.json': queryJson },
+      { $set: { lastRunAt: frozenAt, lastRowCount: found.total } },
+    ),
+    touch(workspaceId, projectId),
+  ]);
+  return toDataset(dataset);
+}
+
+/** A dataset with its rows and the citation an export carries. */
+export async function getDataset(userId, workspaceId, projectId, datasetId) {
+  const { workspace } = await membership(userId, workspaceId);
+  const project = await findProject(workspaceId, projectId);
+  const stored = await Dataset.findOne({ _id: datasetId, projectId }).lean();
+  if (!stored) throw notFound('Dataset');
+  const { id, name, ownerName } = toWorkspace(workspace, await people([workspace.ownerId]));
+  const dataset = toDataset(stored);
+  return {
+    workspace: { id, name, ownerName },
+    project: { id: project._id, name: project.name },
+    dataset,
+    citation: citationFor(dataset, project, { name, ownerName }),
+  };
 }

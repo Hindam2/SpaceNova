@@ -7,7 +7,7 @@
  */
 
 import { db } from '../mock/db.js';
-import { citationFor } from '../mock/research.js';
+import { citationFor } from '../lib/citation.js';
 import { call, envelope, ApiError } from './client.js';
 import { slug } from '../lib/random.js';
 
