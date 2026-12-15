@@ -87,6 +87,13 @@ Storage comes before the scheduler, because a scheduled run needs somewhere to p
   as generated, because plans and observations refer to them.
 - **A public page shows nobody's records.** The object route does not return the plans and
   observations that mention the object. The signed-in person's own come from P3's routes.
+- **No text index.** A MongoDB text index finds whole words, while the screens find any part of a
+  name as it is typed. A search with a regular expression answers within 200 ms on 30,000 objects
+  (`search-speed.test.js`), so it stays. Catalog numbers are found by how they start, through the
+  index on `noradId`, and names are sorted through an index with the collation of the query.
+- **The kit's catalog seed stays.** It writes the objects and element sets in the shapes
+  ingestion writes, with the ids that plans and observations refer to. The first Celestrak run
+  replaces what it delivers.
 - **Cloud cover is fetched when asked for**, for a place rounded to a tenth of a degree, and only
   for a signed-in person, because each new place is a request to the provider.
 

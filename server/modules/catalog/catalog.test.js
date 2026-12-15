@@ -39,6 +39,8 @@ test('filters, searches and sorts as the fixture module does', async () => {
 
   expect(ids(await list('?q=zarya'))).toEqual([ISS]);
   expect(ids(await list('?q=2554'))).toContain(ISS);
+  // By the start of the number: 2554, 25540 to 25549, 255400 to 255499 and so on.
+  expect(ids(await list('?q=5544'))).not.toContain(ISS);
   expect(ids(await list('?q=a.b'))).toEqual([]);
   await api.get('/api/objects?sort=massKg').expect(422);
 });

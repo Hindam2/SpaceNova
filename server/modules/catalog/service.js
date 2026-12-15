@@ -67,17 +67,34 @@ const toObject = ({ _id, ...object }, settings, now) => ({
   freshness: object.elementSet ? freshnessOf(object.elementSet.epoch, now, settings) : null,
 });
 
-/** Objects with the text in one of these fields, or in their catalog number. */
+/**
+ * Objects with the text in one of these fields, or whose catalog number starts with it. The
+ * numbers that start with "2554" are 2554, 25540 to 25549 and so on, which the index finds.
+ */
 export function search(q, fields = ['name', 'intlDes', 'operator', 'country', 'categoryLabel']) {
   const filter = textFilter(q, fields);
-  if (/^\d+$/.test(q ?? '')) {
-    filter.$or.push({ $expr: { $regexMatch: { input: { $toString: '$noradId' }, regex: q } } });
+  // A number with a leading zero is a designator's ("067"), which the text fields find.
+  if (/^[1-9]\d{0,8}$/.test(q ?? '')) {
+    for (let scale = 1; Number(q) * scale < 1e9; scale *= 10) {
+      filter.$or.push({ noradId: { $gte: Number(q) * scale, $lt: (Number(q) + 1) * scale } });
+    }
   }
   return filter;
 }
 
+/** Counts change only when a provider delivers, so they are kept for a minute rather than made per page. */
+const counted = new Map();
+
 /** How many objects there are of each category, orbit class, country, type and status. */
 async function facetCounts(filter) {
+  const key = JSON.stringify(filter);
+  if (!(counted.get(key)?.until > Date.now())) {
+    counted.set(key, { until: Date.now() + 60_000, counts: await countFacets(filter) });
+  }
+  return counted.get(key).counts;
+}
+
+async function countFacets(filter) {
   const [counts] = await SpaceObject.aggregate([
     { $match: filter },
     { $facet: Object.fromEntries(FACETS.map((key) => [key, [{ $sortByCount: `$${key}` }]])) },

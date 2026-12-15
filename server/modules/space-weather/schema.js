@@ -24,6 +24,9 @@ export const SpaceWeatherSample = mongoose.model(
       sourceId: String,
     },
     { versionKey: false },
-  ).index({ sourceId: 1, timestamp: -1 }, { unique: true }),
+  )
+    .index({ sourceId: 1, timestamp: -1 }, { unique: true })
+    // The summary reads the newest sample, of a series that grows by one every 15 minutes.
+    .index({ timestamp: -1 }),
   'spaceweathersamples',
 );

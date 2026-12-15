@@ -65,7 +65,9 @@ export const SpaceObject = mongoose.model(
       correctedFields: [String],
     },
     { versionKey: false },
-  ),
+  )
+    // Lists are sorted by name the way a person reads it, so the index has the same collation.
+    .index({ name: 1 }, { collation: { locale: 'en' } }),
   'spaceobjects',
 );
 
