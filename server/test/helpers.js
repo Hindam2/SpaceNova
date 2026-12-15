@@ -23,6 +23,17 @@ export const api = {
   delete: call('delete'),
 };
 
+/** The api as a seeded account, through the development header: as('layla-haddad'). as(null) is a guest. */
+export function as(user) {
+  const signed = (test) => (user ? test.set('X-Dev-User', user) : test);
+  return {
+    get: (path) => signed(api.get(path)),
+    post: (path, body) => signed(api.post(path)).send(body),
+    patch: (path, body) => signed(api.patch(path)).send(body),
+    delete: (path) => signed(api.delete(path)),
+  };
+}
+
 /** The cookies a response set, ready for .set('Cookie', ...). Supertest itself drops Secure cookies over http. */
 export function cookiesOf(response) {
   return response

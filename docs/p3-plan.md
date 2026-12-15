@@ -49,4 +49,10 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
 
 ## Decisions
 
-Added task by task.
+- **Typed-in numbers.** The forms send what was typed, as text. A number that is empty, out of
+  range or not a number gets its message under the field (a 422), as the fixtures did, not the
+  400 that a malformed request gets.
+- **Locations.** The first one a person saves is their default, and making another the default
+  unsets the first. Deleting the default passes it to the next by name, and the last location
+  cannot be deleted (409), as in the fixture. The list puts the default first, then the rest by
+  name. Sites are GeoJSON points with a 2dsphere index, so "sites near here" is one query.
