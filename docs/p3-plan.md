@@ -103,3 +103,9 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   that address takes it up on their first request to any workspace route, which is safe because
   Person 1 signs in only confirmed addresses. An Observer or Engineer has to be made a Researcher
   first. A waiting invitation is changed or withdrawn by the id the collaborator list gives it.
+- **Export.** The dataset page and the server write the CSV and JSON files with the same
+  functions: `csvText` and `jsonText` in `src/lib/download.js`, and `datasetExport` beside the
+  citation in `src/lib/citation.js`. The files therefore match whichever writes them. The page
+  still writes them in the browser from the rows it has, and
+  `GET .../datasets/:id/export?format=csv|json` gives the same file to a link or a script. A
+  snapshot without rows has nothing to export (409), as the page says.

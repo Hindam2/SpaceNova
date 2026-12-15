@@ -28,16 +28,14 @@ function saveBlob(blob, filename) {
 }
 
 /**
- * Download rows as CSV.
+ * Rows as CSV text, with CRLF line ends.
  *
- * @param {string} filename
  * @param {Array<object>} rows
  * @param {Array<{key: string, header: string, value?: (row: object) => unknown}>} columns
  * @param {string[]} [preamble] Comment lines written above the header, used for
  *   the citation block a dataset export carries.
- * @returns {number} The number of data rows written.
  */
-export function downloadCsv(filename, rows, columns, preamble = []) {
+export function csvText(rows, columns, preamble = []) {
   const lines = [
     ...preamble.flatMap((line) => line.split('\n').map((l) => `# ${l}`)),
     columns.map((c) => csvField(c.header)).join(','),
@@ -45,16 +43,30 @@ export function downloadCsv(filename, rows, columns, preamble = []) {
       columns.map((c) => csvField(c.value ? c.value(row) : row[c.key])).join(','),
     ),
   ];
-  saveBlob(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), filename);
+  return lines.join('\r\n');
+}
+
+/** Any value as pretty-printed JSON text. */
+export const jsonText = (value) => JSON.stringify(value, null, 2);
+
+/** Hand text to the browser as a download. */
+export function saveText(filename, text, type) {
+  saveBlob(new Blob([text], { type }), filename);
+}
+
+/**
+ * Download rows as CSV. The arguments are csvText's.
+ *
+ * @returns {number} The number of data rows written.
+ */
+export function downloadCsv(filename, rows, columns, preamble = []) {
+  saveText(filename, csvText(rows, columns, preamble), 'text/csv;charset=utf-8');
   return rows.length;
 }
 
 /** Download any value as pretty-printed JSON. */
 export function downloadJson(filename, value) {
-  saveBlob(
-    new Blob([JSON.stringify(value, null, 2)], { type: 'application/json;charset=utf-8' }),
-    filename,
-  );
+  saveText(filename, jsonText(value), 'application/json;charset=utf-8');
 }
 
 /** A filename-safe version of a title, for export filenames. */

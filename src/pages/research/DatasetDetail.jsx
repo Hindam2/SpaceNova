@@ -12,7 +12,8 @@ import { SourceTag } from '../../components/data/source.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { workspaces as workspacesApi } from '../../api/index.js';
 import { bytes, dateTime, num } from '../../lib/format.js';
-import { downloadCsv, downloadJson, fileSlug } from '../../lib/download.js';
+import { datasetExport } from '../../lib/citation.js';
+import { saveText } from '../../lib/download.js';
 
 export default function DatasetDetail() {
   const { workspaceId, projectId, datasetId } = useParams();
@@ -48,13 +49,9 @@ export default function DatasetDetail() {
       );
       return;
     }
-    const count = downloadCsv(
-      `${fileSlug(dataset.name)}.csv`,
-      dataset.rows,
-      dataset.fields.map((f) => ({ key: f.name, header: f.name })),
-      citation.split('\n'),
-    );
-    toast.success('Dataset exported', `${num(count)} rows written, with the citation block above them.`);
+    const { filename, text, type } = datasetExport(dataset, citation).csv;
+    saveText(filename, text, type);
+    toast.success('Dataset exported', `${num(dataset.rows.length)} rows written, with the citation block above them.`);
   };
 
   const exportJson = () => {
@@ -65,22 +62,8 @@ export default function DatasetDetail() {
       );
       return;
     }
-    downloadJson(`${fileSlug(dataset.name)}.json`, {
-      dataset: {
-        name: dataset.name,
-        origin: dataset.origin ?? 'query',
-        rowCount: dataset.rowCount,
-        rowsStored: dataset.rows.length,
-        checksum: dataset.checksum,
-        frozenAt: dataset.frozenAt,
-        frozenBy: dataset.frozenBy,
-      },
-      citation,
-      provenance: dataset.provenance,
-      thresholdsUsed: dataset.thresholdsUsed,
-      fields: dataset.fields,
-      rows: dataset.rows,
-    });
+    const { filename, text, type } = datasetExport(dataset, citation).json;
+    saveText(filename, text, type);
     toast.success('Dataset exported', 'JSON, with the provenance and citation alongside the rows.');
   };
 

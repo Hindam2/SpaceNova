@@ -269,6 +269,8 @@ export const inviteBody = Joi.object({
 
 export const accessBody = Joi.object({ access: ACCESS.required() });
 
+export const exportQuery = Joi.object({ format: Joi.valid('csv', 'json').default('csv') });
+
 export const noteBody = Joi.object({
   title: named(3, 160, 'Give the note a title.', 'Keep the title to 160 characters.'),
   body: named(10, 20000, 'Write at least a sentence.', 'Keep a note to 20,000 characters.'),

@@ -1,7 +1,9 @@
 /*
- * The citation block a dataset export carries. The browser's fixture and the server build it with
- * this one function, so an export reads the same whichever answered.
+ * A dataset's export files and the citation block they carry. The browser and the server build
+ * them with these functions, so an export reads the same whichever wrote it.
  */
+
+import { csvText, fileSlug, jsonText } from './download.js';
 
 /** Assembled from a dataset's provenance. */
 export function citationFor(dataset, project, workspace, now = new Date()) {
@@ -21,4 +23,40 @@ export function citationFor(dataset, project, workspace, now = new Date()) {
     `Exported ${now.toISOString()} from SpaceNova.`,
   ];
   return lines.join('\n');
+}
+
+/** The CSV and JSON files of a dataset that keeps its rows, as its page writes them. */
+export function datasetExport(dataset, citation) {
+  const name = fileSlug(dataset.name);
+  return {
+    csv: {
+      filename: `${name}.csv`,
+      type: 'text/csv;charset=utf-8',
+      text: csvText(
+        dataset.rows,
+        dataset.fields.map((f) => ({ key: f.name, header: f.name })),
+        citation.split('\n'),
+      ),
+    },
+    json: {
+      filename: `${name}.json`,
+      type: 'application/json;charset=utf-8',
+      text: jsonText({
+        dataset: {
+          name: dataset.name,
+          origin: dataset.origin ?? 'query',
+          rowCount: dataset.rowCount,
+          rowsStored: dataset.rows.length,
+          checksum: dataset.checksum,
+          frozenAt: dataset.frozenAt,
+          frozenBy: dataset.frozenBy,
+        },
+        citation,
+        provenance: dataset.provenance,
+        thresholdsUsed: dataset.thresholdsUsed,
+        fields: dataset.fields,
+        rows: dataset.rows,
+      }),
+    },
+  };
 }

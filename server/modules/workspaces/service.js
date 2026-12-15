@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { citationFor } from '../../../src/lib/citation.js';
+import { citationFor, datasetExport } from '../../../src/lib/citation.js';
 import { ROW_LIMIT } from '../../../src/lib/parse-table.js';
 import { slug } from '../../../src/lib/random.js';
 import { config } from '../../lib/config.js';
@@ -448,6 +448,18 @@ export async function getDataset(userId, workspaceId, projectId, datasetId) {
     dataset,
     citation: citationFor(dataset, project, { name, ownerName }),
   };
+}
+
+/** A dataset's CSV or JSON file, written as its page writes it. */
+export async function exportDataset(userId, workspaceId, projectId, datasetId, format) {
+  const { dataset, citation } = await getDataset(userId, workspaceId, projectId, datasetId);
+  if (!dataset.rows?.length) {
+    throw new ApiError('This snapshot records a query rather than a copy of its rows.', {
+      status: 409,
+      code: 'no_rows',
+    });
+  }
+  return datasetExport(dataset, citation)[format];
 }
 
 /* Uploaded datasets (SRS 5.7): a file the browser parsed, kept as it arrived. */

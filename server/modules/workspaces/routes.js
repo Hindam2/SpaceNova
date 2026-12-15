@@ -4,6 +4,7 @@ import { send } from '../../lib/envelope.js';
 import { validate } from '../../lib/validate.js';
 import {
   accessBody,
+  exportQuery,
   freezeBody,
   inviteBody,
   noteBody,
@@ -73,6 +74,22 @@ router.post(`${PROJECT}/datasets/upload`, validate(uploadBody), async (req, res)
   res.status(201);
   send(res, await service.uploadDataset(req.user, workspaceId, projectId, req.input));
 });
+
+router.get(
+  `${PROJECT}/datasets/:datasetId/export`,
+  validate(exportQuery, 'query'),
+  async (req, res) => {
+    const { workspaceId, projectId, datasetId } = req.params;
+    const { filename, text, type } = await service.exportDataset(
+      req.user.id,
+      workspaceId,
+      projectId,
+      datasetId,
+      req.input.format,
+    );
+    res.attachment(filename).type(type).send(text);
+  },
+);
 
 // There is no route that changes a dataset: a correction is a new dataset beside it.
 router.get(`${PROJECT}/datasets/:datasetId`, async (req, res) => {
