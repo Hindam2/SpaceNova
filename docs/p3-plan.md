@@ -1,0 +1,52 @@
+# Person 3 plan: user, research and engineering records
+
+The job: keep everything a person creates on the server, private to them and to the people they
+invite. That covers observer locations, plans and the observation log; research workspaces with
+their projects, saved queries, datasets, notes and collaborators; ground stations, bookings and
+vehicle designs; and the dashboard panel of each role. The task numbers are the ones in the
+completion plan.
+
+## How I work
+
+- One task per commit, each with its tests, pushed once lint, tests and the build pass.
+- The branch starts from `p2/pipeline`. Saved queries and frozen datasets run Person 2's catalog
+  search, and neither Person 1's nor Person 2's work is merged into `main` yet.
+- The seed already stores my collections in the shapes of SRS Appendix C.3. A module takes its
+  collection over with its own `seed.js` only where the shape has to change.
+- The server answers with the fields the fixture modules give the screens, so a screen switches
+  without changes. Fields the seed leaves out, such as a plan's location name, are looked up when
+  the record is read.
+- The fixtures stay the default. A screen uses the server only when its `VITE_API_<MODULE>=http`
+  is set.
+
+## Tasks
+
+| # | Task | Module |
+| --- | --- | --- |
+| 1 | Observer locations: create, edit, delete, a default site, the 36-slot horizon mask, a 2dsphere index | `locations` |
+| 2 | Observation plans with a snapshot of the thresholds. Windows come from Person 4's route | `plans` |
+| 3 | Observation log: filters, paging, summary figures | `observations` |
+| 4 | Workspaces, projects and notes | `workspaces` |
+| 5 | Saved queries and frozen datasets, never changed again | `workspaces` |
+| 6 | Uploaded datasets: columns, up to 5,000 rows, the row count and the SHA-256 digest | `workspaces` |
+| 7 | Collaborators, and invitations claimed on the first visit | `workspaces` |
+| 8 | Dataset export with the citation block | `workspaces` |
+| 9 | Ground stations and bookings, with the overlap rule of A.9 | `stations` |
+| 10 | Vehicle designs and the component library | `vehicles` |
+| 11 | The handler that deletes a person's records, and an anonymised observation export | all |
+| 12 | Dashboard panels by role | `dashboard` |
+| 13 | Tests for access control, immutability and booking conflicts | all |
+| 14 | The front-end modules switched to the server | `src/api/http` |
+
+Every task brings its own tests. Task 13 adds the checks that run across modules.
+
+## Access
+
+- A record that belongs to someone else answers 404, the same as one that does not exist, so
+  nobody learns what others keep.
+- Locations, plans and the observation log belong to the account that made them. Any signed-in
+  account has them (the `observe` capability).
+
+## Decisions
+
+Added task by task.
