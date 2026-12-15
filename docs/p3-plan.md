@@ -154,3 +154,14 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   stations never affect each other. The third checks records that keep their moment: a frozen
   dataset when the catalogue is corrected, and a plan's thresholds when its site's change. Whose
   records a person reaches, and a dataset refusing every change, are tested in their modules.
+- **Screens on the server.** Each P3 module has its twin in `src/api/http`, switched on by its
+  own `VITE_API_*` flag as Persons 1 and 2 did: locations, plans, observations, workspaces and
+  `engineering-stations`, which carries the stations and vehicle designs over the engineering
+  fixture, so element sets and decay keep their own switch. Person 4's passes fixture reads the
+  sites through the locations module, so a site kept on the server predicts passes too; with no
+  site at all it answers "Save an observer location first." (409). It imports `index.js`, which
+  imports it: the cycle is safe because the imports are read only once a function runs. A new
+  site takes the browser's time zone, as in the fixture. The log form asks for the time in UTC
+  and the browser sends it without a zone, so the server reads a zone-less time as UTC rather
+  than in its own zone. A browser check ran every screen against a seeded database with
+  ingestion off; it found the fault in task 5's dataset rule, fixed in its own commit.

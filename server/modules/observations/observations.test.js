@@ -188,3 +188,14 @@ test('an administrator exports every log entry with nothing that names a person'
   await as('layla-haddad').get('/api/admin/observations/export').expect(403);
   await as(null).get('/api/admin/observations/export').expect(401);
 });
+
+test('a time without a zone is UTC, as the form says', async () => {
+  const { body } = await layla
+    .post('/api/observations', { objectId: ISS, observedAt: '2026-12-01T10:30' })
+    .expect(201);
+  expect(body.data.observedAt).toBe('2026-12-01T10:30:00.000Z');
+  const { body: wrong } = await layla
+    .post('/api/observations', { objectId: ISS, observedAt: 'yesterday' })
+    .expect(422);
+  expect(wrong.error.fields).toEqual({ observedAt: 'Enter when it was, as a date and a time.' });
+});

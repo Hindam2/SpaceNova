@@ -13,13 +13,19 @@ import { findPasses, passTrack } from '../engine/passes.js';
 import { resolveConflicts } from '../engine/score.js';
 import { freshnessOf } from '../engine/freshness.js';
 import { call, envelope, ApiError } from './client.js';
+// Saved locations and plans may be kept on the server, so they are read through the modules the
+// screens use. index.js imports this file; its exports are only read once a function runs.
+import { live, locations as locationsApi, plans as plansApi } from './index.js';
 
-function resolveObserver(locationId) {
-  const store = db();
+async function resolveObserver(locationId) {
+  const saved = live.locations ? (await locationsApi.list()).data : db().locations;
   const location =
-    store.locations.find((l) => l.id === locationId) ??
-    store.locations.find((l) => l.isDefault) ??
-    store.locations[0];
+    saved.find((l) => l.id === locationId) ??
+    saved.find((l) => l.isDefault) ??
+    saved[0];
+  if (!location) {
+    throw new ApiError('Save an observer location first.', { status: 409, code: 'no_location' });
+  }
   return {
     location,
     observer: {
@@ -54,10 +60,10 @@ export const passes = {
    * @param {object} [query.thresholds]
    */
   predict(query) {
-    return call(() => {
+    return call(async () => {
       const { objectIds = [], locationId, hours = 72, visibleOnly = false, minScore = 0, thresholds } = query;
       const store = db();
-      const { location, observer } = resolveObserver(locationId);
+      const { location, observer } = await resolveObserver(locationId);
       const config = configFor(location, thresholds ?? {});
       const forecast = cloudForecastFor(location.id);
       const now = new Date();
@@ -158,12 +164,12 @@ export const passes = {
 
   /** One pass, with the polar track for the drawing. */
   detail({ objectId, aos, locationId }) {
-    return call(() => {
+    return call(async () => {
       const store = db();
       const object = store.objectsById.get(objectId);
       if (!object) throw new ApiError('Object not found.', { status: 404, code: 'not_found' });
 
-      const { location, observer } = resolveObserver(locationId);
+      const { location, observer } = await resolveObserver(locationId);
       const config = configFor(location);
       const forecast = cloudForecastFor(location.id);
       const satrec = satrecFor(object.elementSet.line1, object.elementSet.line2);
@@ -220,7 +226,9 @@ export const passes = {
   plan(planId) {
     return call(async () => {
       const store = db();
-      const plan = store.plans.find((p) => p.id === planId);
+      const plan = live.plans
+        ? (await plansApi.get(planId)).data
+        : store.plans.find((p) => p.id === planId);
       if (!plan) throw new ApiError('Plan not found.', { status: 404, code: 'not_found' });
 
       const objectIds = [...new Set(plan.objectIds)];

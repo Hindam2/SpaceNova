@@ -75,13 +75,22 @@ export const logQuery = Joi.object({
 // Left empty, an optional figure is unknown.
 const optional = (min, max, message) =>
   typedNumber(min, max, message).empty('').allow(null).default(null);
+const ZONELESS = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?$/;
 const ELEVATION = 'An elevation is between 0 and 90 degrees.';
 const MAGNITUDE = 'A magnitude is between -30 and 30.';
 
 export const entryBody = Joi.object({
   objectId: Joi.string().required().messages({ 'string.empty': 'Choose an object.' }),
   locationId: Joi.string().allow(''),
-  observedAt: Joi.date().iso(),
+  // The form's time is labelled UTC and carries no zone: read it as UTC wherever the server runs.
+  observedAt: Joi.any()
+    .custom((value, helpers) => {
+      const date = new Date(ZONELESS.test(value) ? `${value}Z` : value);
+      return typeof value === 'string' && !Number.isNaN(date.getTime())
+        ? date
+        : helpers.error('field.time');
+    })
+    .messages({ 'field.time': 'Enter when it was, as a date and a time.' }),
   outcome: Joi.valid(...Object.keys(OUTCOMES)).default('observed'),
   predictedMaxElevation: optional(0, 90, ELEVATION),
   observedMaxElevation: optional(0, 90, ELEVATION),
