@@ -65,3 +65,9 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
 - **Opening a plan.** The plan page asks Person 4's `passes.plan`, whose fixture reads the
   browser's own plans. Until Person 4's route exists, task 14 lets that fixture read the plan
   through the plans module, so a plan saved on the server opens too.
+- **Observation log.** An entry keeps its object's name and its site (name and coordinates) as
+  they were when it was logged. Editing or deleting the site later leaves the log as it was, and
+  the anonymised export of task 11 has a site for every entry. A new entry also records how old
+  the newest element set was at the moment observed, which the fixture left empty and the
+  accuracy study needs. The summary figures cover the whole log, whatever the filters, as in the
+  fixture. An entry cannot be dated more than five minutes past the server's clock.

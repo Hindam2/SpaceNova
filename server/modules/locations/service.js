@@ -25,6 +25,9 @@ export async function ownLocation(userId, id) {
   return location;
 }
 
+/** The person's default site, or null when they have none. */
+export const defaultLocation = (userId) => Location.findOne({ userId }).sort(ORDER).lean();
+
 export async function listLocations(userId) {
   return (await Location.find({ userId }).sort(ORDER).lean()).map(toLocation);
 }
@@ -81,7 +84,7 @@ export async function removeLocation(userId, id) {
   }
   await Location.deleteOne({ _id: id, userId });
   if (location.isDefault) {
-    const next = await Location.findOne({ userId }).sort(ORDER).lean();
+    const next = await defaultLocation(userId);
     await Location.updateOne({ _id: next._id }, { isDefault: true });
   }
   return { removed: true };
