@@ -20,9 +20,11 @@
  *   engineering  ->  GET  /api/engineering/*, CRUD /api/stations, /api/vehicles
  *   workspaces   ->  CRUD /api/workspaces/*
  *   admin        ->  /api/admin/*
+ *   assistant    ->  /api/assistant/*        (Server-Sent Events)
  */
 
 import { admin as adminFixture } from './admin.js';
+import { assistant as assistantFixture } from './assistant.js';
 import { auth as authFixture } from './auth.js';
 import { catalog as catalogFixture } from './catalog.js';
 import { engineering as engineeringFixture } from './engineering.js';
@@ -55,6 +57,7 @@ export const live = {
   engineering: import.meta.env.VITE_API_ENGINEERING === 'http',
   'engineering-stations': import.meta.env.VITE_API_ENGINEERING_STATIONS === 'http',
   workspaces: import.meta.env.VITE_API_WORKSPACES === 'http',
+  assistant: import.meta.env.VITE_API_ASSISTANT === 'http',
 };
 
 /**
@@ -88,6 +91,7 @@ export const plans = pick('plans', plansFixture);
 export const observations = pick('observations', observationsFixture);
 export const engineering = pick('engineering-stations', pick('engineering', engineeringFixture));
 export const workspaces = pick('workspaces', workspacesFixture);
+export const assistant = pick('assistant', assistantFixture);
 
 export { DEMO_ACCOUNTS } from './auth.js';
 export { ApiError, envelope, call } from './client.js';

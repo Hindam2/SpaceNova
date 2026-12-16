@@ -11,6 +11,9 @@
 import { apsides, semiMajorAxis } from './tle.js';
 import { clamp } from '../lib/random.js';
 
+/** Altitude loss in km per day at 300 km, for a B* of 1e-4 and an activity factor of 1. */
+const LOSS_CONSTANT = 0.5;
+
 /**
  * Atmospheric density scale factor from solar and geomagnetic activity.
  * F10.7 near 70 is a quiet Sun, near 250 is an active one; Kp raises the
@@ -73,9 +76,11 @@ export function estimateDecay({
   const densityRatio = Math.exp((referenceAltitude - perigeeKm) / scaleHeight);
 
   // Calibrated so that a typical 400 km payload with a nominal drag term loses
-  // of the order of 100 m per day under average solar activity.
+  // of the order of 100 m per day under average solar activity, as the ISS does.
+  // The earlier constant of 0.09 gave about 19 m per day, a fifth of that. The
+  // backtest in validation/decay tunes it further once re-entry data is in.
   const lossKmPerDay = clamp(
-    (bstar / 1e-4) * 0.09 * factor * densityRatio,
+    (bstar / 1e-4) * LOSS_CONSTANT * factor * densityRatio,
     0.0005,
     40,
   );

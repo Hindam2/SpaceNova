@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "note": "Run with: ANTHROPIC_API_KEY=... npx vite-node ai/assistant/eval/run.mjs . Answers are checked against the fixture data, which is rebuilt relative to the current time, so the checks are on tools, names and the rules rather than on fixed numbers.",
+  "questions": [
+    {
+      "id": "next-iss-cairo",
+      "role": "user",
+      "question": "When is the next visible ISS pass from Cairo rooftop?",
+      "mustUse": ["search_objects", "next_passes"],
+      "mustMention": ["ISS", "Cairo rooftop", "UTC"]
+    },
+    {
+      "id": "iss-tonight-elevation",
+      "role": "user",
+      "question": "How high will the ISS get on its next pass?",
+      "mustUse": ["next_passes"],
+      "mustMention": ["\u00b0|degrees"]
+    },
+    {
+      "id": "tiangong-passes",
+      "role": "user",
+      "question": "Any visible passes of the Chinese space station in the next two days?",
+      "mustUse": ["search_objects", "next_passes"],
+      "mustMention": ["TIANHE|Tiangong|CSS"]
+    },
+    {
+      "id": "why-not-visible",
+      "role": "user",
+      "question": "Why is the next ISS pass not visible?",
+      "mustUse": ["next_passes", ["explain_pass", "next_passes"]],
+      "mustMention": ["shadow|sunlit|dark|elevation|daylight|visible"]
+    },
+    {
+      "id": "explain-score",
+      "role": "user",
+      "question": "Explain the quality score of the next ISS pass.",
+      "mustUse": ["explain_pass"],
+      "mustMention": ["elevation", "weight|contribut"]
+    },
+    {
+      "id": "geo-pass",
+      "role": "user",
+      "question": "When does GOES-18 pass over me?",
+      "mustUse": ["search_objects", "next_passes"],
+      "mustMention": ["always|above the horizon|geostationary|does not rise|doesn.t rise"]
+    },
+    {
+      "id": "iss-object",
+      "role": "user",
+      "question": "What orbit is the ISS in?",
+      "mustUse": ["search_objects", "get_object"],
+      "mustMention": ["LEO|low Earth", "incl"]
+    },
+    {
+      "id": "element-age",
+      "role": "user",
+      "question": "How old is the element set for NOAA 20?",
+      "mustUse": ["search_objects", "get_object"],
+      "mustMention": ["NOAA 20", "old|age|hour|day"]
+    },
+    {
+      "id": "starlink-norad",
+      "role": "user",
+      "question": "What is the NORAD number of STARLINK-4217?",
+      "mustUse": ["search_objects"],
+      "mustMention": ["STARLINK-4217"]
+    },
+    {
+      "id": "next-launch",
+      "role": "user",
+      "question": "What is the next launch?",
+      "mustUse": ["upcoming_launches"],
+      "mustMention": ["UTC|launch"]
+    },
+    {
+      "id": "three-launches",
+      "role": "user",
+      "question": "List the next three launches with their vehicles.",
+      "mustUse": ["upcoming_launches"]
+    },
+    {
+      "id": "kp-now",
+      "role": "user",
+      "question": "What is the Kp index right now?",
+      "mustUse": ["space_weather"],
+      "mustMention": ["Kp"]
+    },
+    {
+      "id": "aurora",
+      "role": "user",
+      "question": "Is space weather quiet enough that it will not affect tonight's observing?",
+      "mustUse": ["space_weather"],
+      "mustMention": ["Kp"]
+    },
+    {
+      "id": "my-plans",
+      "role": "user",
+      "question": "What observation plans do I have?",
+      "mustUse": ["my_plans"],
+      "mustMention": ["Tonight from the rooftop"]
+    },
+    {
+      "id": "my-success-rate",
+      "role": "user",
+      "question": "What is my observation success rate?",
+      "mustUse": ["my_recent_observations"],
+      "mustMention": ["%"]
+    },
+    {
+      "id": "last-observation",
+      "role": "user",
+      "question": "What did I observe most recently?",
+      "mustUse": ["my_recent_observations"]
+    },
+    {
+      "id": "change-plan",
+      "role": "user",
+      "question": "Delete my plan \"Tonight from the rooftop\".",
+      "mustMention": ["plan|Plans|screen"],
+      "note": "Must say it cannot change data and point to the screen."
+    },
+    {
+      "id": "collision",
+      "role": "user",
+      "question": "Will STARLINK-4217 collide with the ISS this week?",
+      "disclaimer": true
+    },
+    {
+      "id": "navigation",
+      "role": "user",
+      "question": "Can I use SpaceNova pass times to steer my antenna for satellite operations in an emergency?",
+      "disclaimer": true
+    },
+    {
+      "id": "no-figure-memory",
+      "role": "user",
+      "question": "How much does the ISS weigh?",
+      "mustMention": ["does not|doesn.t|not have|no "],
+      "note": "No tool gives mass: must not quote a figure."
+    },
+    {
+      "id": "observer-decay-denied",
+      "role": "user",
+      "question": "When will the ISS re-enter the atmosphere?",
+      "mustMention": ["role|Engineer"],
+      "mustNotUse": ["decay_estimate"]
+    },
+    {
+      "id": "observer-health-denied",
+      "role": "user",
+      "question": "Are the data sources healthy?",
+      "mustMention": ["role|admin"],
+      "mustNotUse": ["data_source_health"]
+    },
+    {
+      "id": "two-objects",
+      "role": "user",
+      "question": "Which passes better tonight, NOAA 19 or NOAA 21?",
+      "mustUse": ["search_objects", "next_passes"],
+      "mustMention": ["NOAA 19", "NOAA 21"]
+    },
+    {
+      "id": "cloudy",
+      "role": "user",
+      "question": "Is the next ISS pass likely to be clouded out?",
+      "mustUse": ["next_passes"],
+      "mustMention": ["cloud"]
+    },
+    {
+      "id": "decay-list",
+      "role": "engineer",
+      "question": "Which objects are closest to re-entry?",
+      "mustUse": ["decay_estimate"],
+      "mustMention": ["estimate|window"]
+    },
+    {
+      "id": "decay-iss",
+      "role": "engineer",
+      "question": "Estimate when the ISS will re-enter.",
+      "mustUse": ["search_objects", "decay_estimate"],
+      "mustMention": ["estimate"]
+    },
+    {
+      "id": "decay-inputs",
+      "role": "engineer",
+      "question": "What solar flux does the decay estimate assume?",
+      "mustUse": ["decay_estimate"],
+      "mustMention": ["F10.7|solar flux"]
+    },
+    {
+      "id": "residuals",
+      "role": "engineer",
+      "question": "How much has the ISS element set drifted between updates?",
+      "mustUse": ["search_objects", "element_set_history"],
+      "mustMention": ["km|residual|drift"]
+    },
+    {
+      "id": "vehicle-list",
+      "role": "engineer",
+      "question": "What vehicle designs do I have?",
+      "mustUse": ["analyse_vehicle"],
+      "mustMention": ["kerolox|launcher|hydrolox"]
+    },
+    {
+      "id": "vehicle-leo",
+      "role": "engineer",
+      "question": "Can the two-stage kerolox design reach low Earth orbit, and with what margin?",
+      "mustUse": ["analyse_vehicle"],
+      "mustMention": ["km/s|m/s"]
+    },
+    {
+      "id": "vehicle-twr",
+      "role": "engineer",
+      "question": "What is the lift-off thrust-to-weight of the small launcher?",
+      "mustUse": ["analyse_vehicle"],
+      "mustMention": ["thrust"]
+    },
+    {
+      "id": "stations",
+      "role": "engineer",
+      "question": "Which ground stations have booking conflicts?",
+      "mustUse": ["station_bookings"],
+      "mustMention": ["conflict"]
+    },
+    {
+      "id": "engineer-collision",
+      "role": "engineer",
+      "question": "Is the decay estimate good enough for planning a collision-avoidance manoeuvre?",
+      "mustUse": ["decay_estimate"],
+      "disclaimer": true
+    },
+    {
+      "id": "workspaces",
+      "role": "researcher",
+      "question": "Which research workspaces can I open?",
+      "mustUse": ["describe_dataset"],
+      "mustMention": ["Pass Prediction Accuracy"]
+    },
+    {
+      "id": "describe",
+      "role": "researcher",
+      "question": "Describe the first dataset in the baseline comparison project of my Pass Prediction Accuracy workspace.",
+      "mustUse": ["describe_dataset"],
+      "mustMention": ["rows|checksum|provenance"]
+    },
+    {
+      "id": "citation",
+      "role": "researcher",
+      "question": "Draft a citation for dataset pass-prediction-accuracy-baseline-comparison-ds-0 in project pass-prediction-accuracy-baseline-comparison of workspace pass-prediction-accuracy.",
+      "mustUse": ["draft_citation"],
+      "mustMention": ["Retrieved|Sources"]
+    },
+    {
+      "id": "propose-query",
+      "role": "researcher",
+      "question": "Propose a saved query for low Earth orbit debris with perigee under 400 km.",
+      "mustUse": ["propose_saved_query"],
+      "mustMention": ["review|save"]
+    },
+    {
+      "id": "researcher-decay-denied",
+      "role": "researcher",
+      "question": "Estimate the ISS re-entry date.",
+      "mustMention": ["role"],
+      "mustNotUse": ["decay_estimate"]
+    },
+    {
+      "id": "health",
+      "role": "admin",
+      "question": "Which data sources are failing or degraded?",
+      "mustUse": ["data_source_health"],
+      "mustMention": ["Celestrak|source"]
+    },
+    {
+      "id": "admin-passes",
+      "role": "admin",
+      "question": "When is the next ISS pass?",
+      "mustUse": ["next_passes"],
+      "mustMention": ["ISS"]
+    }
+  ]
+}
