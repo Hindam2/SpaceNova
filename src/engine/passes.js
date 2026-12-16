@@ -11,7 +11,7 @@
 import { DEFAULTS } from './defaults.js';
 import { elevationAt, observerGd, stateAt, lookAnglesFromState, phaseAngleFor } from './propagate.js';
 import { sunLookAngles } from './sun.js';
-import { evaluateVisibility } from './visibility.js';
+import { evaluateVisibility, maskElevationAt } from './visibility.js';
 import { estimateMagnitude, visibilityClass } from './magnitude.js';
 import { scorePass } from './score.js';
 import { freshnessOf } from './freshness.js';
@@ -156,24 +156,59 @@ function buildPass({
 
   const sun = sunLookAngles(tca, observer, stateTca.gmst);
   const phase = phaseAngleFor(stateTca, tca, observer);
-  const magnitude =
-    stateTca.eclipse.state === 'sunlit'
-      ? estimateMagnitude(object?.standardMagnitude ?? null, lookTca.rangeKm, phase)
-      : null;
+  const { segment } = visibleSegmentOf(satrec, observer, aosMs, losMs, config);
+
+  // The brightness that matters is where the pass can be seen: closest approach when it is
+  // sunlit there, otherwise the highest point of the visible part.
+  let magnitude = null;
+  if (stateTca.eclipse.state === 'sunlit') {
+    magnitude = estimateMagnitude(object?.standardMagnitude ?? null, lookTca.rangeKm, phase);
+  } else if (segment) {
+    const { state, look, date } = segment.peak;
+    magnitude = estimateMagnitude(
+      object?.standardMagnitude ?? null,
+      look.rangeKm,
+      phaseAngleFor(state, date, observer),
+    );
+  }
 
   const cloudCover = cloudCoverAt ? cloudCoverAt(tca) : null;
   const durationSeconds = (losMs - aosMs) / 1000;
 
+  // A.5 across the whole pass: when part of it is visible, the clauses are reported where
+  // it is visible; otherwise at closest approach, so the screen can name what failed.
+  const at = segment?.peak;
   const visibility = evaluateVisibility(
-    {
-      maxElevation: lookTca.elevation,
-      azimuthAtMax: lookTca.azimuth,
-      eclipseState: stateTca.eclipse.state,
-      sunElevation: sun.elevation,
-      horizonMask: observer.horizonMask,
-    },
+    at
+      ? {
+          maxElevation: at.look.elevation,
+          azimuthAtMax: at.look.azimuth,
+          eclipseState: at.state.eclipse.state,
+          sunElevation: at.sun.elevation,
+          horizonMask: observer.horizonMask,
+        }
+      : {
+          maxElevation: lookTca.elevation,
+          azimuthAtMax: lookTca.azimuth,
+          eclipseState: stateTca.eclipse.state,
+          sunElevation: sun.elevation,
+          horizonMask: observer.horizonMask,
+        },
     config,
   );
+  visibility.evaluatedAt = at ? 'visible-segment' : 'closest-approach';
+  visibility.segment = segment && {
+    start: segment.start,
+    end: segment.end,
+    durationSeconds: segment.durationSeconds,
+    maxElevation: segment.maxElevation,
+    azimuthStart: segment.azimuthStart,
+    azimuthEnd: segment.azimuthEnd,
+    wholePass: segment.durationSeconds >= durationSeconds - 2 * SEGMENT_STEP_SECONDS,
+  };
+
+  const cloudy =
+    cloudCover !== null && cloudCover !== undefined && cloudCover >= (config.cloudCoverThreshold ?? DEFAULTS.cloudCoverThreshold);
 
   const quality = scorePass(
     {
@@ -210,6 +245,9 @@ function buildPass({
     magnitude,
     magnitudeClass: visibilityClass(magnitude),
     cloudCover,
+    // A label from the forecast, not a clause: the pass is still predicted.
+    cloudy,
+    cloudLabel: cloudy ? 'Likely clouded out' : null,
     freshness,
     visibility,
     score: quality.score,
@@ -217,6 +255,68 @@ function buildPass({
     scoreTerms: quality.terms,
     scoreDegraded: quality.degraded,
     status: 'predicted',
+  };
+}
+
+/** Seconds between samples when the visible part of a pass is searched. */
+const SEGMENT_STEP_SECONDS = 5;
+
+/**
+ * Sample the whole pass and find where it can really be seen (A.5 across the pass).
+ *
+ * The four clauses hold at a sample when it clears the minimum elevation and the horizon
+ * mask, the satellite is sunlit and the observer's sky is dark enough. A pass that slides
+ * into the Earth's shadow halfway up keeps only the part before it.
+ *
+ * @returns {{ samples: object[], segment: object|null }} The samples, and the longest run
+ *   of visible samples with its start, end, duration and highest point, or null.
+ */
+export function visibleSegmentOf(satrec, observer, aosMs, losMs, config = DEFAULTS) {
+  const steps = Math.max(2, Math.ceil((losMs - aosMs) / (SEGMENT_STEP_SECONDS * 1000)));
+  const samples = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = aosMs + ((losMs - aosMs) * i) / steps;
+    const date = new Date(t);
+    const state = stateAt(satrec, date);
+    if (!state) continue;
+    const look = lookAnglesFromState(state, date, observer);
+    const sun = sunLookAngles(date, observer, state.gmst);
+    const obstruction = config.applyHorizonMask
+      ? maskElevationAt(observer.horizonMask, look.azimuth)
+      : 0;
+    const visible =
+      look.elevation >= config.minElevationDeg - 0.05 &&
+      look.elevation >= obstruction &&
+      (!config.requireIllumination || state.eclipse.state === 'sunlit') &&
+      sun.elevation <= config.twilightThresholdDeg;
+    samples.push({ t, date, state, look, sun, visible });
+  }
+
+  let best = null;
+  let run = null;
+  for (const sample of samples) {
+    if (sample.visible) {
+      run ??= { first: sample, last: sample, peak: sample };
+      run.last = sample;
+      if (sample.look.elevation > run.peak.look.elevation) run.peak = sample;
+    }
+    if (!sample.visible || sample === samples.at(-1)) {
+      if (run && (!best || run.last.t - run.first.t > best.last.t - best.first.t)) best = run;
+      run = null;
+    }
+  }
+
+  return {
+    samples,
+    segment: best && {
+      start: best.first.date.toISOString(),
+      end: best.last.date.toISOString(),
+      durationSeconds: Math.round((best.last.t - best.first.t) / 1000),
+      maxElevation: best.peak.look.elevation,
+      azimuthStart: best.first.look.azimuth,
+      azimuthEnd: best.last.look.azimuth,
+      peak: best.peak,
+    },
   };
 }
 

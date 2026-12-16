@@ -39,6 +39,9 @@ export const DEFAULTS = {
     sky: 0.14,
     freshness: 0.1,
   },
+  // A pass whose forecast cloud cover at closest approach reaches this share is labelled
+  // "Likely clouded out". It is a label only: visibility stays a geometric decision.
+  cloudCoverThreshold: 0.6,
 
   // A.9 scheduling
   turnaroundMinutes: 2,

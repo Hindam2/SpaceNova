@@ -36,6 +36,8 @@ export const settingsSchema = Joi.object({
   }).custom((value, helpers) =>
     Object.values(value).some((number) => number > 0) ? value : helpers.error('scoreWeights.zero'),
   ),
+  // P4: the share of cloud from which a pass is labelled "Likely clouded out".
+  cloudCoverThreshold: within(0, 1),
   turnaroundMinutes: within(0, 15),
   cacheTtlMinutes: Joi.object({
     elementSets: cacheMinutes,

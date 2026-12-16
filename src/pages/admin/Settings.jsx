@@ -151,6 +151,15 @@ export default function AdminSettings() {
               onChange={(v) => set('twilightThresholdDeg', v)}
               display={`${draft.twilightThresholdDeg}°`}
             />
+            <Slider
+              label="Cloudy from"
+              min={0}
+              max={1}
+              step={0.05}
+              value={draft.cloudCoverThreshold}
+              onChange={(v) => set('cloudCoverThreshold', v)}
+              display={`${Math.round(draft.cloudCoverThreshold * 100)}% cloud`}
+            />
             <Switch
               checked={draft.requireIllumination}
               onChange={(v) => set('requireIllumination', v)}

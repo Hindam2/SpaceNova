@@ -26,7 +26,18 @@ test('a twin replaces the functions it has, and the fixtures keep the rest', asy
   expect(admin.dataSources.toString()).toBe(adminFixture.dataSources.toString());
 });
 
-test('switching on a module that has no twin yet says which file is missing', async () => {
-  vi.stubEnv('VITE_API_PASSES', 'http');
-  await expect(import('./index.js')).rejects.toThrow('src/api/http/passes.js');
-});
+// Pick a module that has no twin in src/api/http yet, so this test does not need editing each time
+// a track adds one. Once every module has a twin there is nothing left to check.
+const TWINS = Object.keys(import.meta.glob('./http/*.js')).map((path) =>
+  path.slice('./http/'.length, -3),
+);
+const MODULES = [...(await import('./index.js').then(({ live }) => Object.keys(live)))];
+const WITHOUT_TWIN = MODULES.find((name) => !TWINS.includes(name));
+
+test.skipIf(!WITHOUT_TWIN)(
+  'switching on a module that has no twin yet says which file is missing',
+  async () => {
+    vi.stubEnv(`VITE_API_${WITHOUT_TWIN.toUpperCase().replace(/-/g, '_')}`, 'http');
+    await expect(import('./index.js')).rejects.toThrow(`src/api/http/${WITHOUT_TWIN}.js`);
+  },
+);

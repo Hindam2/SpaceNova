@@ -18,12 +18,24 @@ const satrecCache = new Map();
 export function satrecFor(line1, line2) {
   const key = `${line1}|${line2}`;
   if (satrecCache.has(key)) return satrecCache.get(key);
-  let rec;
-  try {
-    const parsed = satellite.twoline2satrec(line1, line2);
-    rec = parsed && !parsed.error ? parsed : null;
-  } catch {
-    rec = null;
+  let rec = null;
+  // satellite.js reads any text into a record full of NaN, so check the shape first:
+  // two 69-column lines numbered 1 and 2, and elements that are numbers.
+  const shaped =
+    typeof line1 === 'string' &&
+    typeof line2 === 'string' &&
+    /^1 /.test(line1) &&
+    /^2 /.test(line2) &&
+    line1.trimEnd().length >= 69 &&
+    line2.trimEnd().length >= 69;
+  if (shaped) {
+    try {
+      const parsed = satellite.twoline2satrec(line1, line2);
+      const numeric = [parsed?.no, parsed?.ecco, parsed?.inclo].every(Number.isFinite);
+      rec = parsed && !parsed.error && numeric ? parsed : null;
+    } catch {
+      rec = null;
+    }
   }
   satrecCache.set(key, rec);
   return rec;

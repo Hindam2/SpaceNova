@@ -1,0 +1,106 @@
+[
+  {
+    "object": "ISS (ZARYA)",
+    "kind": "passes",
+    "engine": 48,
+    "skyfield": 48,
+    "matched": 48,
+    "aosSeconds": {
+      "median": 0.218635,
+      "p95": 0.479585
+    },
+    "losSeconds": {
+      "median": 0.240092,
+      "p95": 0.430564
+    },
+    "maxElevationDeg": {
+      "median": 0.0010728156290529256,
+      "p95": 0.003915668468337685
+    },
+    "sunlitAgreement": 1.0,
+    "missedByEngine": []
+  },
+  {
+    "object": "IRIDIUM 144",
+    "kind": "passes",
+    "engine": 49,
+    "skyfield": 49,
+    "matched": 49,
+    "aosSeconds": {
+      "median": 0.276418,
+      "p95": 0.491508
+    },
+    "losSeconds": {
+      "median": 0.175152,
+      "p95": 0.417566
+    },
+    "maxElevationDeg": {
+      "median": 0.001037758853705384,
+      "p95": 0.0028617820736798194
+    },
+    "sunlitAgreement": 1.0,
+    "missedByEngine": []
+  },
+  {
+    "object": "NOAA 20 (JPSS-1)",
+    "kind": "passes",
+    "engine": 51,
+    "skyfield": 52,
+    "matched": 51,
+    "aosSeconds": {
+      "median": 0.205866,
+      "p95": 0.454277
+    },
+    "losSeconds": {
+      "median": 0.192303,
+      "p95": 0.409249
+    },
+    "maxElevationDeg": {
+      "median": 0.000993931310731,
+      "p95": 0.0026801061971042373
+    },
+    "sunlitAgreement": 1.0,
+    "missedByEngine": [
+      {
+        "aos": "2026-12-18T09:34:06.326553+00:00",
+        "seconds": 14.219999,
+        "maxElevation": 10.006791137277396
+      }
+    ]
+  },
+  {
+    "object": "STARLINK-3270",
+    "kind": "passes",
+    "engine": 48,
+    "skyfield": 48,
+    "matched": 48,
+    "aosSeconds": {
+      "median": 0.17481649999999999,
+      "p95": 0.42533
+    },
+    "losSeconds": {
+      "median": 0.239147,
+      "p95": 0.48153
+    },
+    "maxElevationDeg": {
+      "median": 0.0010898131770549213,
+      "p95": 0.003469245067293514
+    },
+    "sunlitAgreement": 1.0,
+    "missedByEngine": []
+  },
+  {
+    "object": "INTELSAT 39 (IS-39)",
+    "kind": "look angles every 6 h",
+    "compared": 57,
+    "elevationDeg": {
+      "median": 0.00027248810179258953,
+      "p95": 0.0002749736867500019
+    },
+    "azimuthDeg": {
+      "median": 0.00041525669513475805,
+      "p95": 0.0004184769829862489
+    },
+    "engineElevationDeg": 41.61900232289489
+  }
+]

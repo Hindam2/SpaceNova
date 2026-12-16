@@ -171,29 +171,48 @@ export function phaseAngle(satEci, observerEci, sunUnit) {
 }
 
 /**
- * Low-precision lunar position (the truncated series from the Astronomical
- * Almanac). Good to a few tenths of a degree, which is ample for "is the Moon
- * up, and roughly where". Labelled as approximate wherever it is displayed.
+ * Low-precision lunar position: the series of the Astronomical Almanac (section D,
+ * "Low precision formulae for the Moon"), good to about 0.3 degrees in longitude and
+ * 0.2 degrees in latitude. Ample for "is the Moon up, and roughly where", and labelled as
+ * approximate wherever it is displayed. The earlier single-term version was off by up to
+ * about 1.6 degrees.
  */
 export function moonPosition(date) {
-  const n = daysSinceJ2000(date);
+  const T = daysSinceJ2000(date) / 36525;
+  const sinDeg = (deg) => Math.sin(deg * DEG);
 
-  const meanLon = (218.316 + 13.176396 * n) * DEG;
-  const meanAnom = (134.963 + 13.064993 * n) * DEG;
-  const argLat = (93.272 + 13.22935 * n) * DEG;
+  const eclipticLon =
+    (218.32 +
+      481267.881 * T +
+      6.29 * sinDeg(134.9 + 477198.85 * T) -
+      1.27 * sinDeg(259.2 - 413335.38 * T) +
+      0.66 * sinDeg(235.7 + 890534.23 * T) +
+      0.21 * sinDeg(269.9 + 954397.7 * T) -
+      0.19 * sinDeg(357.5 + 35999.05 * T) -
+      0.11 * sinDeg(186.6 + 966404.05 * T)) *
+    DEG;
+  const eclipticLat =
+    (5.13 * sinDeg(93.3 + 483202.03 * T) +
+      0.28 * sinDeg(228.2 + 960400.87 * T) -
+      0.28 * sinDeg(318.3 + 6003.18 * T) -
+      0.17 * sinDeg(217.6 - 407332.2 * T)) *
+    DEG;
+  const parallax =
+    (0.9508 +
+      0.0518 * Math.cos((134.9 + 477198.85 * T) * DEG) +
+      0.0095 * Math.cos((259.2 - 413335.38 * T) * DEG) +
+      0.0078 * Math.cos((235.7 + 890534.23 * T) * DEG) +
+      0.0028 * Math.cos((269.9 + 954397.7 * T) * DEG)) *
+    DEG;
+  const distanceKm = EARTH_RADIUS_KM / Math.sin(parallax);
 
-  const eclipticLon = meanLon + 6.289 * DEG * Math.sin(meanAnom);
-  const eclipticLat = 5.128 * DEG * Math.sin(argLat);
-  const distanceKm = 385001 - 20905 * Math.cos(meanAnom);
-
-  const obliquity = (23.439 - 0.0000004 * n) * DEG;
+  const obliquity = (23.439 - 0.0130042 * T) * DEG;
   const sinDec =
     Math.sin(eclipticLat) * Math.cos(obliquity) +
     Math.cos(eclipticLat) * Math.sin(obliquity) * Math.sin(eclipticLon);
   const dec = Math.asin(Math.min(1, Math.max(-1, sinDec)));
   const ra = Math.atan2(
-    Math.sin(eclipticLon) * Math.cos(obliquity) -
-      Math.tan(eclipticLat) * Math.sin(obliquity),
+    Math.sin(eclipticLon) * Math.cos(obliquity) - Math.tan(eclipticLat) * Math.sin(obliquity),
     Math.cos(eclipticLon),
   );
 

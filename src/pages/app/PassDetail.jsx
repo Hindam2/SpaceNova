@@ -15,6 +15,8 @@ import {
 } from '../../components/data/badges.jsx';
 import { useApi, useClock } from '../../hooks/useApi.js';
 import { passes as passesApi } from '../../api/index.js';
+import { ChanceOfSeeing } from '../../components/data/ChanceOfSeeing.jsx';
+import { useSuccessChance } from '../../hooks/useSuccessChance.js';
 import { useSettings } from '../../context/SettingsContext.jsx';
 import {
   age, compass, dateShort, deg, duration, km, kms, mag, num, percent, timeShort,
@@ -32,6 +34,10 @@ export default function PassDetail() {
     [objectId, aos, activeLocation?.id],
     { enabled: !!activeLocation },
   );
+
+  // "Will I see it?" (AI 1), when the model service answers. Called before the early returns below.
+  const detailPasses = useMemo(() => (data?.pass ? [data.pass] : []), [data]);
+  const chance = useSuccessChance(detailPasses, activeLocation?.id);
 
   const chartData = useMemo(
     () =>
@@ -71,6 +77,7 @@ export default function PassDetail() {
           <>
             <VisibilityBadge visibility={pass.visibility} />
             <QualityBadge band={pass.scoreBand} score={pass.score} degraded={pass.scoreDegraded} />
+            <ChanceOfSeeing probability={chance.byPass.get(pass.id)} info={chance.info} long />
             <EclipseBadge state={pass.eclipseState} />
             <MagnitudeBadge magnitude={pass.magnitude} magnitudeClass={pass.magnitudeClass} />
             <FreshnessBadge freshness={pass.freshness} />
@@ -92,6 +99,13 @@ export default function PassDetail() {
           </>
         }
       />
+
+      {pass.cloudy && (
+        <Banner tone="warn" title="Likely clouded out">
+          The forecast gives {Math.round(pass.cloudCover * 100)}% cloud at closest approach. The pass is still
+          predicted; the label only warns that the sky may hide it.
+        </Banner>
+      )}
 
       {inProgress && (
         <Banner tone="good" title="This pass is in progress">
@@ -199,7 +213,7 @@ export default function PassDetail() {
       {/* ------------------------------------------------- visibility clauses */}
       <Section
         title="Visibility decision"
-        description="All four clauses must hold for a pass to be reported as visible. Each is evaluated separately against the thresholds in force."
+        description="All four clauses must hold for a pass to be reported as visible. They are checked every few seconds across the whole pass, so a pass that slides into the Earth's shadow keeps the part before it."
       >
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <Panel>
@@ -230,6 +244,22 @@ export default function PassDetail() {
                 ))}
               </ul>
             </PanelBody>
+            {pass.visibility.segment && (
+              <PanelFooter>
+                <InlineNote>
+                  {pass.visibility.segment.wholePass
+                    ? 'Visible for the whole pass.'
+                    : `Visible from ${timeShort(pass.visibility.segment.start, true)} to ${timeShort(
+                        pass.visibility.segment.end,
+                        true,
+                      )} UTC (${duration(pass.visibility.segment.durationSeconds)}), highest at ${deg(
+                        pass.visibility.segment.maxElevation,
+                        1,
+                      )}. Outside that part a clause fails, most often because the satellite is in the Earth's shadow.`}{' '}
+                  The clauses above are shown at the highest visible point.
+                </InlineNote>
+              </PanelFooter>
+            )}
             {pass.visibility.obstructionDeg > 0 && (
               <PanelFooter>
                 <InlineNote>

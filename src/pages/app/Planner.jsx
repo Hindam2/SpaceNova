@@ -18,6 +18,8 @@ import {
 import { useApi, useAction, useDebounced } from '../../hooks/useApi.js';
 import { catalog, passes as passesApi, plans as plansApi } from '../../api/index.js';
 import { useSettings } from '../../context/SettingsContext.jsx';
+import { ChanceOfSeeing } from '../../components/data/ChanceOfSeeing.jsx';
+import { useSuccessChance } from '../../hooks/useSuccessChance.js';
 import { age, compass, dateShort, deg, duration, num, percent, timeShort } from '../../lib/format.js';
 
 const SPANS = [
@@ -121,6 +123,9 @@ export default function Planner() {
 
   const rows = useMemo(() => prediction.data?.passes ?? [], [prediction.data]);
   const counts = prediction.data?.counts;
+  const alwaysUp = prediction.data?.alwaysUp ?? [];
+  // "Will I see it?" (AI 1): shown only when the model service answers.
+  const chance = useSuccessChance(rows, activeLocation?.id);
 
   // Group by local night so a seven-day plan reads as a set of sessions.
   const nights = useMemo(() => {
@@ -365,6 +370,13 @@ export default function Planner() {
             </Banner>
           )}
 
+          {alwaysUp.length > 0 && (
+            <InlineNote>
+              Always above {effectiveMinElevation}&deg; from this site, so they have no pass to list:{' '}
+              {alwaysUp.map((a) => `${a.objectName} (${deg(a.elevation, 0)}, ${compass(a.azimuth)})`).join(', ')}.
+            </InlineNote>
+          )}
+
           {prediction.loading && rows.length === 0 ? (
             <Panel>
               <LoadingState label="Scanning the horizon and refining crossings" />
@@ -466,7 +478,7 @@ export default function Planner() {
                               p.cloudCover === null ? (
                                 <span className="text-ink-faint">no forecast</span>
                               ) : (
-                                <span className={p.cloudCover > 0.6 ? 'text-warn' : undefined}>
+                                <span className={p.cloudy ? 'text-warn' : undefined} title={p.cloudLabel ?? undefined}>
                                   {percent(p.cloudCover)}
                                 </span>
                               ),
@@ -489,6 +501,18 @@ export default function Planner() {
                               </div>
                             ),
                           },
+                          ...(chance.info
+                            ? [
+                                {
+                                  key: 'chance',
+                                  header: 'Chance',
+                                  hideBelow: 'md',
+                                  render: (p) => (
+                                    <ChanceOfSeeing probability={chance.byPass.get(p.id)} info={chance.info} />
+                                  ),
+                                },
+                              ]
+                            : []),
                           {
                             key: 'score',
                             header: 'Quality',

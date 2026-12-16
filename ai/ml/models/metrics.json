@@ -1,0 +1,96 @@
+{
+  "modelVersion": "pass-success-20261215-synthetic",
+  "trainedAt": "2026-12-15T20:08:50.739539+00:00",
+  "features": [
+    "maxElevation",
+    "durationMinutes",
+    "magnitude",
+    "sunElevation",
+    "moonIllumination",
+    "moonSeparation",
+    "cloudCover",
+    "bortleClass",
+    "elementSetAgeHours"
+  ],
+  "rows": {
+    "synthetic": 2498,
+    "seed": 26,
+    "real": 0
+  },
+  "realLogCount": 0,
+  "experimental": true,
+  "metrics": {
+    "byTime": {
+      "logisticBaseline": {
+        "brier": 0.13992672490339897,
+        "logLoss": 0.44397837282654834,
+        "rocAuc": 0.8782531091662829,
+        "n": 375
+      },
+      "boostedTrees": {
+        "brier": 0.14475354335123045,
+        "logLoss": 0.46018559677338894,
+        "rocAuc": 0.8707105020727776,
+        "n": 375
+      },
+      "boostedTreesCalibrated": {
+        "brier": 0.14155010809300755,
+        "logLoss": 0.4982805038273392,
+        "rocAuc": 0.8723946338093044,
+        "n": 375
+      },
+      "qualityScoreCalibrated": {
+        "brier": 0.21998305544307414,
+        "logLoss": 0.8363530976914361,
+        "rocAuc": 0.6997207508060802,
+        "n": 375
+      },
+      "qualityScoreRocAuc": 0.7035064486411793
+    },
+    "byPerson": {
+      "logisticBaseline": {
+        "brier": 0.1354280775003281,
+        "logLoss": 0.420660790614,
+        "rocAuc": 0.8880480193034409,
+        "n": 634
+      },
+      "boostedTrees": {
+        "brier": 0.15365564502786383,
+        "logLoss": 0.4815653994466485,
+        "rocAuc": 0.8601098780572921,
+        "n": 634
+      },
+      "boostedTreesCalibrated": {
+        "brier": 0.15874864291176546,
+        "logLoss": 0.4953096591640144,
+        "rocAuc": 0.8586192456103616,
+        "n": 634
+      },
+      "qualityScoreCalibrated": {
+        "brier": 0.20731451094076664,
+        "logLoss": 0.6183911114426018,
+        "rocAuc": 0.7287348070154447,
+        "n": 634
+      },
+      "qualityScoreRocAuc": 0.7354052625806387
+    }
+  },
+  "weights": {
+    "coefficients": {
+      "elevation": 2.881494167729889,
+      "duration": 0.1814015434256779,
+      "illumination": -0.6934065868299828,
+      "sky": 3.0525241619166836,
+      "freshness": 1.4047065624824888
+    },
+    "proposed": {
+      "elevation": 0.38,
+      "duration": 0.02,
+      "illumination": 0.0,
+      "sky": 0.41,
+      "freshness": 0.19
+    },
+    "aucDefault": 0.7035064486411793,
+    "aucProposed": 0.7577729157070474
+  }
+}

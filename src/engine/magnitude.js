@@ -13,6 +13,9 @@ import { DEG } from './sun.js';
 /** Stated uncertainty of the estimate, in magnitudes. */
 export const MAGNITUDE_UNCERTAINTY = 1.2;
 
+/** The standard conditions: 1000 km away, lit from the side (phase angle 90 degrees). */
+const STANDARD_RANGE_KM = 1000;
+
 /**
  * Diffuse-sphere phase function. Returns 0..1.
  * @param {number} phaseDeg 0 means fully lit as seen from the observer.
@@ -21,6 +24,9 @@ export function phaseFunction(phaseDeg) {
   const phase = Math.min(Math.PI, Math.max(0, phaseDeg * DEG));
   return (Math.sin(phase) + (Math.PI - phase) * Math.cos(phase)) / Math.PI;
 }
+
+/** The phase function at the standard 90 degrees, which is 1/pi. */
+const STANDARD_PHASE_FRACTION = phaseFunction(90);
 
 /**
  * @param {number} standardMagnitude Brightness at 1000 km, half illuminated.
@@ -35,8 +41,13 @@ export function estimateMagnitude(standardMagnitude, rangeKm, phaseDeg) {
   const fraction = phaseFunction(phaseDeg);
   if (fraction <= 1e-4) return null; // Effectively unlit from the observer's side.
 
+  // Relative to the standard conditions, so 1000 km and a 90 degree phase give back the
+  // standard magnitude exactly (A.6). The earlier form divided by 0.5 instead of by the
+  // phase function at 90 degrees (1/pi) and came out 0.49 magnitudes too faint.
   return (
-    standardMagnitude - 15.75 + 2.5 * Math.log10((rangeKm * rangeKm) / fraction)
+    standardMagnitude +
+    5 * Math.log10(rangeKm / STANDARD_RANGE_KM) -
+    2.5 * Math.log10(fraction / STANDARD_PHASE_FRACTION)
   );
 }
 

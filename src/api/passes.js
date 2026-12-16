@@ -4,47 +4,66 @@
  * Prediction runs through the engine in src/engine, so the numbers on screen
  * are genuinely computed rather than stored. The response carries the
  * thresholds that were applied, because a window is only meaningful alongside
- * the minimum elevation and twilight threshold used to find it.
+ * the minimum elevation and twilight threshold used to find it. The server's
+ * pass routes run the same planner (src/engine/planner.js), so both give the
+ * same answers.
  */
 
 import { db, cloudForecastFor } from '../mock/db.js';
-import { satrecFor } from '../engine/propagate.js';
-import { findPasses, passTrack } from '../engine/passes.js';
-import { resolveConflicts } from '../engine/score.js';
-import { freshnessOf } from '../engine/freshness.js';
+import { passDetail, planHours, planWindows, predictPasses, thresholdsOf } from '../engine/planner.js';
 import { call, envelope, ApiError } from './client.js';
-// Saved locations and plans may be kept on the server, so they are read through the modules the
-// screens use. index.js imports this file; its exports are only read once a function runs.
+// Saved locations and plans may be kept on the server (P3), so they are read through the modules
+// the screens use. index.js imports this file; its exports are only read once a function runs.
 import { live, locations as locationsApi, plans as plansApi } from './index.js';
 
-async function resolveObserver(locationId) {
+async function locationFor(locationId) {
   const saved = live.locations ? (await locationsApi.list()).data : db().locations;
   const location =
-    saved.find((l) => l.id === locationId) ??
-    saved.find((l) => l.isDefault) ??
-    saved[0];
+    saved.find((l) => l.id === locationId) ?? saved.find((l) => l.isDefault) ?? saved[0];
   if (!location) {
     throw new ApiError('Save an observer location first.', { status: 409, code: 'no_location' });
   }
-  return {
-    location,
-    observer: {
-      latitude: location.latitude,
-      longitude: location.longitude,
-      altitudeM: location.altitudeM,
-      horizonMask: location.horizonMask,
-    },
-  };
+  return location;
 }
 
-function configFor(location, overrides = {}) {
+const ENGINE = { source: 'engine', sourceLabel: 'Computed by the propagation engine', kind: 'computed' };
+
+async function predict(query) {
+  const { objectIds = [], locationId, hours = 72, visibleOnly = false, minScore = 0, thresholds } = query;
   const store = db();
-  return {
-    ...store.settings,
-    minElevationDeg: overrides.minElevationDeg ?? location.minElevationDeg ?? store.settings.minElevationDeg,
-    twilightThresholdDeg: overrides.twilightThresholdDeg ?? store.settings.twilightThresholdDeg,
-    requireIllumination: overrides.requireIllumination ?? store.settings.requireIllumination,
-  };
+  const location = await locationFor(locationId);
+  const forecast = cloudForecastFor(location.id);
+  const now = new Date();
+  const result = predictPasses({
+    objects: objectIds.map((id) => store.objectsById.get(id)).filter(Boolean),
+    location,
+    settings: store.settings,
+    hours,
+    visibleOnly,
+    minScore,
+    thresholds: thresholds ?? {},
+    cloudCoverAt: (date) => forecast.at(date),
+    now,
+  });
+
+  return envelope(
+    {
+      passes: result.passes,
+      refused: result.refused,
+      alwaysUp: result.alwaysUp,
+      counts: result.counts,
+      location,
+    },
+    {
+      ...ENGINE,
+      retrievedAt: now.toISOString(),
+      degraded: result.degraded,
+      degradedReason: result.degraded
+        ? 'No cloud forecast beyond the provider horizon. The cloud term was dropped and the score renormalised.'
+        : null,
+      thresholds: thresholdsOf(result.config),
+    },
+  );
 }
 
 export const passes = {
@@ -60,106 +79,7 @@ export const passes = {
    * @param {object} [query.thresholds]
    */
   predict(query) {
-    return call(async () => {
-      const { objectIds = [], locationId, hours = 72, visibleOnly = false, minScore = 0, thresholds } = query;
-      const store = db();
-      const { location, observer } = await resolveObserver(locationId);
-      const config = configFor(location, thresholds ?? {});
-      const forecast = cloudForecastFor(location.id);
-      const now = new Date();
-
-      const refused = [];
-      const all = [];
-
-      for (const objectId of objectIds) {
-        const object = store.objectsById.get(objectId);
-        if (!object) continue;
-
-        const freshness = freshnessOf(object.elementSet.epoch, now, config);
-        if (!freshness.usable) {
-          // SRS A.7: an expired element set is refused, and the refusal is
-          // reported rather than silently dropped.
-          refused.push({
-            objectId: object.id,
-            objectName: object.name,
-            reason: 'Element set is beyond the propagation horizon.',
-            freshness,
-          });
-          continue;
-        }
-
-        const satrec = satrecFor(object.elementSet.line1, object.elementSet.line2);
-        if (!satrec) {
-          refused.push({
-            objectId: object.id,
-            objectName: object.name,
-            reason: 'Element set could not be parsed.',
-            freshness,
-          });
-          continue;
-        }
-
-        const found = findPasses({
-          satrec,
-          object,
-          observer,
-          start: now,
-          hours,
-          cloudCoverAt: (date) => forecast.at(date),
-          config,
-        });
-
-        all.push(
-          ...found.map((p) => ({
-            ...p,
-            objectCategory: object.category,
-            objectCategoryLabel: object.categoryLabel,
-            locationId: location.id,
-            locationName: location.name,
-          })),
-        );
-      }
-
-      const filtered = all
-        .filter((p) => (visibleOnly ? p.visibility.visible : true))
-        .filter((p) => p.score >= minScore)
-        .sort((a, b) => new Date(a.aos) - new Date(b.aos));
-
-      const visibleCount = all.filter((p) => p.visibility.visible).length;
-      const degraded = all.some((p) => p.scoreDegraded);
-
-      return envelope(
-        {
-          passes: filtered,
-          refused,
-          counts: {
-            total: all.length,
-            visible: visibleCount,
-            aboveHorizonOnly: all.length - visibleCount,
-            shown: filtered.length,
-          },
-          location,
-        },
-        {
-          source: 'engine',
-          sourceLabel: 'Computed by the propagation engine',
-          kind: 'computed',
-          retrievedAt: now.toISOString(),
-          degraded,
-          degradedReason: degraded
-            ? 'No cloud forecast beyond the provider horizon. The cloud term was dropped and the score renormalised.'
-            : null,
-          thresholds: {
-            minElevationDeg: config.minElevationDeg,
-            twilightThresholdDeg: config.twilightThresholdDeg,
-            requireIllumination: config.requireIllumination,
-            propagationHorizonDays: config.propagationHorizonDays,
-            coarseStepSeconds: config.coarseStepSeconds,
-            refineToleranceSeconds: config.refineToleranceSeconds,
-          },
-        },
-      );
-    }, { scale: 1.4 });
+    return call(() => predict(query), { scale: 1.4 });
   },
 
   /** One pass, with the polar track for the drawing. */
@@ -169,50 +89,30 @@ export const passes = {
       const object = store.objectsById.get(objectId);
       if (!object) throw new ApiError('Object not found.', { status: 404, code: 'not_found' });
 
-      const { location, observer } = await resolveObserver(locationId);
-      const config = configFor(location);
+      const location = await locationFor(locationId);
       const forecast = cloudForecastFor(location.id);
-      const satrec = satrecFor(object.elementSet.line1, object.elementSet.line2);
-      if (!satrec) throw new ApiError('Element set could not be parsed.', { status: 422, code: 'bad_elements' });
-
-      // Search a window around the requested acquisition time and take the
-      // closest match, so a link stays valid as the clock moves on.
-      const target = new Date(aos);
-      const start = new Date(target.getTime() - 3 * 3600000);
-      const found = findPasses({
-        satrec,
+      const found = passDetail({
         object,
-        observer,
-        start: start > new Date() ? start : new Date(),
-        hours: 12,
+        location,
+        settings: store.settings,
+        aos,
         cloudCoverAt: (date) => forecast.at(date),
-        config,
       });
-
-      const pass =
-        found.sort(
-          (a, b) =>
-            Math.abs(new Date(a.aos) - target) - Math.abs(new Date(b.aos) - target),
-        )[0] ?? null;
-
-      if (!pass) throw new ApiError('That pass is no longer in the prediction window.', { status: 404, code: 'expired' });
-
-      const track = passTrack(satrec, observer, pass.aos, pass.los, 72);
+      if (found.error)
+        throw new ApiError('Element set could not be parsed.', { status: 422, code: 'bad_elements' });
+      if (!found.pass)
+        throw new ApiError('That pass is no longer in the prediction window.', {
+          status: 404,
+          code: 'expired',
+        });
 
       return envelope(
+        { pass: found.pass, track: found.track, object, location },
         {
-          pass: { ...pass, locationId: location.id, locationName: location.name },
-          track,
-          object,
-          location,
-        },
-        {
-          source: 'engine',
-          sourceLabel: 'Computed by the propagation engine',
-          kind: 'computed',
+          ...ENGINE,
           thresholds: {
-            minElevationDeg: config.minElevationDeg,
-            twilightThresholdDeg: config.twilightThresholdDeg,
+            minElevationDeg: found.config.minElevationDeg,
+            twilightThresholdDeg: found.config.twilightThresholdDeg,
           },
         },
       );
@@ -232,21 +132,14 @@ export const passes = {
       if (!plan) throw new ApiError('Plan not found.', { status: 404, code: 'not_found' });
 
       const objectIds = [...new Set(plan.objectIds)];
-
-      const hours = Math.max(
-        1,
-        Math.round((new Date(plan.endsAt) - new Date(plan.startsAt)) / 3600000),
-      );
-
-      const { data, meta } = await passes.predict({
+      const { data, meta } = await predict({
         objectIds,
         locationId: plan.locationId,
-        hours,
+        hours: planHours(plan),
         visibleOnly: plan.visibleOnly,
         minScore: plan.minScore,
       });
-
-      const { kept, dropped } = resolveConflicts(data.passes, store.settings);
+      const { kept, dropped } = planWindows(data, store.settings);
 
       return envelope(
         {
@@ -254,13 +147,11 @@ export const passes = {
           windows: kept,
           conflicts: dropped,
           refused: data.refused,
+          alwaysUp: data.alwaysUp,
           counts: { ...data.counts, kept: kept.length, dropped: dropped.length },
           objectIds,
         },
-        {
-          ...meta,
-          turnaroundMinutes: store.settings.turnaroundMinutes,
-        },
+        { ...meta, turnaroundMinutes: store.settings.turnaroundMinutes },
       );
     }, { scale: 0.2 });
   },
@@ -283,5 +174,18 @@ export const passes = {
         },
       );
     }, { scale: 0.5 });
+  },
+
+  /**
+   * The "Will I see it?" estimate (AI 1). It needs the model service behind the server, so
+   * with the fixtures it is hidden: the screens show nothing rather than an invented figure.
+   */
+  successChance() {
+    return call(() =>
+      envelope(
+        { available: false, reason: 'The success estimate needs the server and its model service.', estimates: [] },
+        { source: 'pass-success-model', sourceLabel: 'Pass-success model', kind: 'estimated' },
+      ),
+    );
   },
 };
