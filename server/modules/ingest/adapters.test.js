@@ -111,6 +111,24 @@ describe('Space-Track', () => {
     ]);
   });
 
+  test('asks for a large catalog in batches short enough for the address', async () => {
+    vi.stubEnv('SPACETRACK_USER', 'user@example.org');
+    vi.stubEnv('SPACETRACK_PASSWORD', 'not-a-real-password');
+    const get = vi.fn(sampleGet());
+    const noradIds = Array.from({ length: 1500 }, (_, i) => 10000 + i);
+    const { elementSets } = await run('space-track', { noradIds }, get);
+    vi.unstubAllEnvs();
+
+    const queries = get.mock.calls.map(([url]) => url).filter((url) => url.includes('/class/gp/'));
+    expect(queries).toHaveLength(8);
+    expect(Math.max(...queries.map((url) => url.length))).toBeLessThan(2000);
+    // Every number is asked for exactly once.
+    const asked = queries.flatMap((url) => url.split('/NORAD_CAT_ID/')[1].split('/')[0].split(','));
+    expect(new Set(asked).size).toBe(1500);
+    // The recorded answer is the same for each batch; each object is kept once.
+    expect(elementSets.map((set) => set.noradId)).toEqual([25544, 20580]);
+  });
+
   test('says plainly when the login is refused, and asks nothing more', async () => {
     vi.stubEnv('SPACETRACK_USER', 'user@example.org');
     vi.stubEnv('SPACETRACK_PASSWORD', 'wrong');
