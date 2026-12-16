@@ -33,11 +33,9 @@ async function locationOrFail(userId, locationId) {
 /** The inputs every prediction needs, read in parallel. */
 async function inputs(userId, objectIds, locationId) {
   const location = await locationOrFail(userId, locationId);
-  const [settings, loaded, cloud] = await Promise.all([
-    getSettings(),
-    loadObjects(objectIds),
-    cloudPoints(location),
-  ]);
+  const [settings, loaded] = await Promise.all([getSettings(), loadObjects(objectIds)]);
+  // No forecast is needed when none of the objects can be predicted.
+  const cloud = loaded.objects.length ? await cloudPoints(location) : null;
   return { location, settings, ...loaded, cloud };
 }
 

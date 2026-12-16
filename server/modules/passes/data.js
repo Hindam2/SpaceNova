@@ -46,12 +46,28 @@ export async function loadObjects(objectIds) {
   };
 }
 
-/** The cloud forecast at a location, or null when it cannot be had; the pass scores say so. */
-export async function cloudPoints(location) {
+/** How long a prediction waits for the cloud forecast before scoring without it. */
+export const CLOUD_WAIT_MS = 1000;
+
+/**
+ * The cloud forecast at a location, or null when it cannot be had in time; the pass scores say so.
+ * When no fresh forecast is cached, P2's cloudForecast asks Open-Meteo and retries a failure after
+ * 2 and 10 seconds. A prediction does not wait for that: it uses the forecast if it comes within
+ * CLOUD_WAIT_MS, and otherwise scores without the cloud term while the fetch finishes in the
+ * background and fills the cache for the next request.
+ */
+export async function cloudPoints(location, waitMs = CLOUD_WAIT_MS) {
+  const lookup = cloudForecast({ lat: location.latitude, lon: location.longitude }).then(
+    ({ data, meta }) => ({ points: data.points, meta }),
+    () => null,
+  );
+  let timer;
+  const tooSlow = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), waitMs);
+  });
   try {
-    const { data, meta } = await cloudForecast({ lat: location.latitude, lon: location.longitude });
-    return { points: data.points, meta };
-  } catch {
-    return null;
+    return await Promise.race([lookup, tooSlow]);
+  } finally {
+    clearTimeout(timer);
   }
 }
