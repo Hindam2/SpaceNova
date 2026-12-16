@@ -83,21 +83,43 @@ describe('Celestrak', () => {
 });
 
 describe('Space-Track', () => {
-  test('asks for the catalog objects in one request and gives their element sets', async () => {
+  test('logs in, asks for the catalog objects with the session cookie, and logs out', async () => {
     vi.stubEnv('SPACETRACK_USER', 'user@example.org');
     vi.stubEnv('SPACETRACK_PASSWORD', 'not-a-real-password');
     const get = vi.fn(sampleGet());
     const { elementSets } = await run('space-track', { noradIds: [25544, 20580] }, get);
     vi.unstubAllEnvs();
 
-    const [url, { method, body }] = get.mock.calls[0];
-    expect(get).toHaveBeenCalledOnce();
-    expect([url, method]).toEqual(['https://www.space-track.org/ajaxauth/login', 'POST']);
-    expect(body.get('query')).toContain('/class/gp/NORAD_CAT_ID/25544,20580/format/json');
+    const [[loginUrl, login], [queryUrl, query], [logoutUrl, logout]] = get.mock.calls;
+    expect([loginUrl, login.method, login.as]).toEqual([
+      'https://www.space-track.org/ajaxauth/login',
+      'POST',
+      'session',
+    ]);
+    expect(login.body.get('identity')).toBe('user@example.org');
+    // The query no longer rides in the login form, which Space-Track refuses now.
+    expect(login.body.has('query')).toBe(false);
+    expect(queryUrl).toContain('/class/gp/NORAD_CAT_ID/25544,20580/format/json');
+    expect(query.headers).toEqual({ Cookie: 'chocolatechip=sample' });
+    expect([logoutUrl, logout.headers]).toEqual([
+      'https://www.space-track.org/ajaxauth/logout',
+      { Cookie: 'chocolatechip=sample' },
+    ]);
     expect(elementSets.map((set) => [set.noradId, set.source])).toEqual([
       [25544, 'space-track'],
       [20580, 'space-track'],
     ]);
+  });
+
+  test('says plainly when the login is refused, and asks nothing more', async () => {
+    vi.stubEnv('SPACETRACK_USER', 'user@example.org');
+    vi.stubEnv('SPACETRACK_PASSWORD', 'wrong');
+    const get = vi.fn(async () => ({ text: '{"Login":"Failed"}', cookie: '' }));
+    await expect(run('space-track', { noradIds: [25544] }, get)).rejects.toThrow(
+      /refused the login/,
+    );
+    expect(get).toHaveBeenCalledOnce();
+    vi.unstubAllEnvs();
   });
 
   test('makes no request without an account', async () => {
@@ -319,4 +341,17 @@ test('no test can reach a provider, so CI never calls one', async () => {
   for (const call of everyEndpoint) {
     await expect(call).rejects.toThrow(/^A test asked the network for https:\/\//);
   }
+});
+
+test('a login answer gives back its cookies ready for the next request', async () => {
+  const headers = new Headers();
+  headers.append('Set-Cookie', 'chocolatechip=abc123; path=/; secure; HttpOnly');
+  headers.append('Set-Cookie', 'spacetrack_csrf_cookie=xyz; path=/');
+  vi.stubGlobal('fetch', async () => new Response('', { status: 200, headers }));
+  const session = await httpGet('https://www.space-track.org/ajaxauth/login', {
+    method: 'POST',
+    as: 'session',
+  });
+  vi.unstubAllGlobals();
+  expect(session).toEqual({ text: '', cookie: 'chocolatechip=abc123; spacetrack_csrf_cookie=xyz' });
 });

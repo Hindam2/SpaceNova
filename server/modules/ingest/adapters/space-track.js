@@ -15,7 +15,10 @@ const SCHEMA = Joi.array()
   .required();
 
 export default {
-  /** One request: the login form also takes the query, so no session cookie has to be kept. */
+  /**
+   * Log in, ask, log out. Space-Track no longer takes the query in the login form ("Single
+   * command deprecated"), so the login's session cookie is sent with the query.
+   */
   async fetch(get, { source, noradIds }) {
     const { SPACETRACK_USER: identity, SPACETRACK_PASSWORD: password } = process.env;
     if (!identity || !password) {
@@ -24,11 +27,24 @@ export default {
       );
     }
     if (!noradIds.length) return [];
-    const query = `${source.endpoint}/basicspacedata/query/class/gp/NORAD_CAT_ID/${noradIds.join(',')}/format/json`;
-    return get(`${source.endpoint}/ajaxauth/login`, {
+    const login = await get(`${source.endpoint}/ajaxauth/login`, {
       method: 'POST',
-      body: new URLSearchParams({ identity, password, query }),
+      body: new URLSearchParams({ identity, password }),
+      as: 'session',
     });
+    if (!login.cookie || /"Login"\s*:\s*"Failed"/.test(login.text)) {
+      throw new Error(
+        'Space-Track refused the login: check SPACETRACK_USER (the account email) and SPACETRACK_PASSWORD.',
+      );
+    }
+    const headers = { Cookie: login.cookie };
+    const query = `${source.endpoint}/basicspacedata/query/class/gp/NORAD_CAT_ID/${noradIds.join(',')}/format/json`;
+    try {
+      return await get(query, { headers });
+    } finally {
+      // Ends the session at Space-Track; a failed logout does not spoil the answer.
+      await get(`${source.endpoint}/ajaxauth/logout`, { headers, as: 'text' }).catch(() => {});
+    }
   },
 
   validate(raw) {

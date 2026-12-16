@@ -25,6 +25,10 @@ export function sampleFetch() {
  */
 export function sampleGet(edit = {}) {
   return async (url, { as = 'json' } = {}) => {
+    // Space-Track's login and logout answer with a cookie and no data.
+    if (new URL(url).pathname.startsWith('/ajaxauth/')) {
+      return as === 'session' ? { text: '', cookie: 'chocolatechip=sample' } : '';
+    }
     const file = fileFor(url);
     const text = readFileSync(new URL(file, import.meta.url), 'utf8');
     const answer = edit[file] ? edit[file](text) : text;
