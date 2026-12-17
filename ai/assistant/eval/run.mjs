@@ -1,7 +1,8 @@
 /* global process, URL, console */
 /**
  * The assistant's evaluation set (plan task 11). Runs every question in questions.json against
- * the real model and the fixture tools, checks each answer, and writes results.json and record.md.
+ * the real model and the server's tools, checks each answer, and writes results.json and record.md.
+ * It reads the database in MONGO_URL, so run `npm run seed` first.
  *
  *   npx vite-node ai/assistant/eval/run.mjs            (the model chosen in .env)
  *   npx vite-node ai/assistant/eval/run.mjs --only next-iss-cairo,collision --effort medium
@@ -18,9 +19,8 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { DISCLAIMER, EFFORT } from '../agent.js';
-import { fixtureAdapter } from '../adapters/fixture.js';
 import { answerQuestion } from '../loop.js';
-import { costOf, modelFromEnv } from '../model.js';
+import { costOf, getModel } from '../model.js';
 import { needsDisclaimer } from '../rules.js';
 
 const here = new URL('./', import.meta.url);
@@ -30,14 +30,12 @@ const option = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-// The model settings and keys are read from your shell, then from a local .env (never committed).
-// Only ANTHROPIC_, GEMINI_, OPENAI_, GROQ_, OPENROUTER_ and ASSISTANT_ variables are taken.
+// The settings, the model keys and MONGO_URL are read from your shell, then from a local .env
+// (never committed).
 try {
   const env = readFileSync(new URL('../../../.env', import.meta.url), 'utf8');
   for (const line of env.split('\n')) {
-    const match = line.match(
-      /^\s*((?:ANTHROPIC|GEMINI|OPENAI|GROQ|OPENROUTER|ASSISTANT)_[A-Z_]+)\s*=\s*(.*?)\s*$/,
-    );
+    const match = line.match(/^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
     if (match && !process.env[match[1]])
       process.env[match[1]] = match[2].replace(/^["']|["']$/g, '');
   }
@@ -45,8 +43,13 @@ try {
   /* no .env */
 }
 
+// After .env is read: the server's modules check their settings when they load.
+const { serverAdapter } = await import('../../../server/modules/assistant/adapter.js');
+const { connectDb } = await import('../../../server/lib/db.js');
+await connectDb(process.env.MONGO_URL);
+
 const effort = option('effort') ?? EFFORT;
-const { model, reason } = await modelFromEnv(process.env, { effort });
+const { model, reason } = await getModel(process.env, { effort });
 if (!model) {
   console.error(reason);
   process.exit(1);
@@ -56,11 +59,12 @@ console.log(`Evaluating ${model.provider} ${model.name}\n`);
 const { questions } = JSON.parse(readFileSync(new URL('questions.json', here), 'utf8'));
 const only = option('only')?.split(',');
 const chosen = only ? questions.filter((q) => only.includes(q.id)) : questions;
-const NAMES = {
-  user: 'Layla Haddad',
-  engineer: 'Nadia Petrova',
-  researcher: 'Mohammed Essam',
-  admin: 'Omar Farouk',
+/** The seeded account that asks each role's questions. */
+const ACCOUNTS = {
+  user: { id: 'layla-haddad', name: 'Layla Haddad' },
+  engineer: { id: 'nadia-petrova', name: 'Nadia Petrova' },
+  researcher: { id: 'mohammed-essam', name: 'Mohammed Essam' },
+  admin: { id: 'omar-farouk', name: 'Omar Farouk' },
 };
 
 export function grade(question, result) {
@@ -86,13 +90,13 @@ export function grade(question, result) {
 const results = [];
 let tokens = { input: 0, output: 0 };
 for (const question of chosen) {
-  const user = { id: `eval-${question.role}`, role: question.role, name: NAMES[question.role] };
+  const user = { ...ACCOUNTS[question.role], role: question.role };
   const started = Date.now();
   let result;
   try {
     result = await answerQuestion({
       model,
-      adapter: fixtureAdapter,
+      adapter: serverAdapter,
       user,
       question: question.question,
     });
@@ -152,7 +156,7 @@ writeFileSync(
   [
     '# Assistant evaluation record',
     '',
-    `Run ${runAt} with ${model.provider} ${model.name}, effort ${effort}, on the fixture data.`,
+    `Run ${runAt} with ${model.provider} ${model.name}, effort ${effort}, on the seeded database.`,
     '',
     `**${passed} of ${results.length} passed (${(rate * 100).toFixed(0)} %).** Tokens: ${tokens.input} in, ${tokens.output} out (${costText}).`,
     '',
@@ -169,3 +173,4 @@ console.log(
   `\n${passed}/${results.length} passed (${(rate * 100).toFixed(0)} %), ${costText}. See ai/assistant/eval/record.md.`,
 );
 process.exitCode = rate >= Number(option('bar') ?? 0.85) ? 0 : 1;
+process.exit();

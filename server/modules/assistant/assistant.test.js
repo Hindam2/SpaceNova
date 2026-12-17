@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { fixtureAdapter } from '../../../ai/assistant/adapters/fixture.js';
 import { DISCLAIMER, REFUSAL_MESSAGE } from '../../../ai/assistant/agent.js';
 import { fakeModel } from '../../../ai/assistant/model.js';
-import { emitUserDeleted } from '../../lib/events.js';
 import { api } from '../../test/helpers.js';
 import { Conversation, Usage } from './schema.js';
-import { limits, useModel } from './service.js';
+import { deleteUserData, limits, useModel } from './service.js';
 
 /*
  * The assistant routes (P5, plan tasks 8 and 9), with a scripted model instead of Claude and the
@@ -69,7 +67,7 @@ describe('asking a question', () => {
         return { text: `The ISS is ${result.data.objects[0].name} (Bundled fixture catalogue).` };
       },
     ]);
-    useModel(model, fixtureAdapter);
+    useModel(model);
     const id = await newConversation();
 
     const { status, events } = await ask(OBSERVER, id, 'What is the ISS?');
@@ -113,16 +111,16 @@ describe('asking a question', () => {
   test('offers each role only its own tools', async () => {
     const offered = async (user) => {
       const model = fakeModel([{ text: 'Hello.' }]);
-      useModel(model, fixtureAdapter);
+      useModel(model);
       await ask(user, await newConversation(user), 'Hello');
       return model.calls[0].tools.map((t) => t.name);
     };
     const observer = await offered(OBSERVER);
     expect(observer).toContain('next_passes');
-    expect(observer).not.toContain('decay_estimate');
+    expect(observer).not.toContain('analyse_vehicle');
     expect(observer).not.toContain('data_source_health');
     expect(await offered(ENGINEER)).toEqual(
-      expect.arrayContaining(['decay_estimate', 'element_set_history']),
+      expect.arrayContaining(['analyse_vehicle', 'station_bookings']),
     );
     expect(await offered(ADMIN)).toContain('data_source_health');
     expect(await offered('mohammed-essam')).toContain('describe_dataset');
@@ -130,18 +128,18 @@ describe('asking a question', () => {
 
   test('refuses a tool the role does not have even when the model asks for it', async () => {
     const model = fakeModel([
-      { tool: 'decay_estimate', input: {} },
+      { tool: 'analyse_vehicle', input: {} },
       { text: 'Your role does not cover that.' },
     ]);
-    useModel(model, fixtureAdapter);
-    await ask(OBSERVER, await newConversation(), 'When will the ISS re-enter?');
+    useModel(model);
+    await ask(OBSERVER, await newConversation(), 'Analyse my vehicle design.');
     const result = model.calls[1].messages.at(-1).content[0];
     expect(result.is_error).toBe(true);
     expect(result.content).toMatch(/role does not cover/);
   });
 
   test('adds the SRS disclaimer to a collision question when the model left it out', async () => {
-    useModel(fakeModel([{ text: 'SpaceNova does not assess conjunctions.' }]), fixtureAdapter);
+    useModel(fakeModel([{ text: 'SpaceNova does not assess conjunctions.' }]));
     const { events } = await ask(
       OBSERVER,
       await newConversation(),
@@ -151,10 +149,7 @@ describe('asking a question', () => {
   });
 
   test('shows a refusal as a short plain message and keeps it out of the model history', async () => {
-    useModel(
-      fakeModel([{ refusal: true, text: 'Partial text that must go' }, { text: 'Fine.' }]),
-      fixtureAdapter,
-    );
+    useModel(fakeModel([{ refusal: true, text: 'Partial text that must go' }, { text: 'Fine.' }]));
     const id = await newConversation();
     const { events } = await ask(OBSERVER, id, 'Something the model declines');
     expect(events.map((e) => e.type)).toContain('reset');
@@ -165,7 +160,7 @@ describe('asking a question', () => {
   });
 
   test('reports figures that no tool gave', async () => {
-    useModel(fakeModel([{ text: 'The ISS weighs 419725 kg.' }]), fixtureAdapter);
+    useModel(fakeModel([{ text: 'The ISS weighs 419725 kg.' }]));
     const { events } = await ask(OBSERVER, await newConversation(), 'How heavy is the ISS?');
     expect(events.at(-1).data.turn.unsupported).toEqual(['419725']);
   });
@@ -173,7 +168,7 @@ describe('asking a question', () => {
 
 describe('limits and ownership', () => {
   test('logs token use per person and day, and stops at the daily limit', async () => {
-    useModel(fakeModel(Array.from({ length: 50 }, () => ({ text: 'Ok.' }))), fixtureAdapter);
+    useModel(fakeModel(Array.from({ length: 50 }, () => ({ text: 'Ok.' }))));
     const user = 'marco-bellini';
     const id = await newConversation(user);
     await ask(user, id, 'One');
@@ -188,7 +183,7 @@ describe('limits and ownership', () => {
   });
 
   test('a busy conversation refuses a second question; a stale one is repaired on reading', async () => {
-    useModel(fakeModel([{ text: 'Ok.' }]), fixtureAdapter);
+    useModel(fakeModel([{ text: 'Ok.' }]));
     const id = await newConversation();
     const pendingCall = { type: 'tool_use', id: 'toolu_lost', name: 'space_weather', input: {} };
     await Conversation.updateOne(
@@ -230,7 +225,7 @@ describe('limits and ownership', () => {
         throw Object.assign(new Error('Google Gemini answered 503: high demand'), { busy: true });
       },
     };
-    useModel(busyModel, fixtureAdapter);
+    useModel(busyModel);
     const id = await newConversation();
     const { events } = await ask(OBSERVER, id, 'Hello');
     expect(events.at(-1)).toMatchObject({
@@ -263,11 +258,11 @@ describe('limits and ownership', () => {
   });
 
   test('a deleted account takes its conversations and usage with it', async () => {
-    useModel(fakeModel([{ text: 'Ok.' }]), fixtureAdapter);
+    useModel(fakeModel([{ text: 'Ok.' }]));
     const user = 'yusuf-demir';
     await ask(user, await newConversation(user), 'Hi');
     expect(await Conversation.countDocuments({ userId: user })).toBe(1);
-    await emitUserDeleted(user);
+    await deleteUserData(user);
     expect(await Conversation.countDocuments({ userId: user })).toBe(0);
     expect(await Usage.countDocuments({ userId: user })).toBe(0);
   });

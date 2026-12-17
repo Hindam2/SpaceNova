@@ -1,7 +1,7 @@
-/** The http version of src/api/catalog.js. Switch it on with VITE_API_CATALOG=http. */
+/** The object catalogue. */
 
-import { envelope } from '../client.js';
-import { queryString, request } from '../request.js';
+import { envelope } from './client.js';
+import { queryString, request } from './request.js';
 
 const path = (objectId) => `/objects/${encodeURIComponent(objectId)}`;
 

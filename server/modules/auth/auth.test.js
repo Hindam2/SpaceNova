@@ -168,7 +168,8 @@ describe('sign-in', () => {
     );
   });
 
-  test('allows ten attempts a minute from one address', async () => {
+  // Eleven password checks at bcrypt cost 12 take about six seconds on a slow machine.
+  test('allows ten attempts a minute from one address', { timeout: 15_000 }, async () => {
     const attempt = () => login('nobody@example.org', 'x');
     for (let i = 0; i < 10; i += 1) await attempt().expect(401);
     const { body } = await attempt().expect(429);

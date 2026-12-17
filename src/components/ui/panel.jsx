@@ -196,34 +196,6 @@ export function Meter({ value, tone = 'primary', label, right, className, height
   );
 }
 
-/** Stacked segments, for a role or outcome breakdown. */
-export function SegmentBar({ segments, className }) {
-  const total = segments.reduce((n, s) => n + s.value, 0) || 1;
-  return (
-    <div className={cn('space-y-2', className)}>
-      <div className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-overlay">
-        {segments.map((s) => (
-          <div
-            key={s.label}
-            className={cn('h-full', (TONES[s.tone] ?? TONES.primary).dot)}
-            style={{ width: `${(s.value / total) * 100}%` }}
-            title={`${s.label}: ${s.value}`}
-          />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {segments.map((s) => (
-          <span key={s.label} className="inline-flex items-center gap-1.5 text-2xs text-ink-faint">
-            <span className={cn('h-1.5 w-1.5 rounded-full', (TONES[s.tone] ?? TONES.primary).dot)} aria-hidden />
-            {s.label}
-            <span className="tnum font-mono text-ink-dim">{s.value}</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Page title block with breadcrumb slot and actions. */
 export function PageHeader({ title, description, actions, meta, breadcrumb, icon: Icon, className }) {
   return (

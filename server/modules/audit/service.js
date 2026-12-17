@@ -40,5 +40,12 @@ export async function listAudit({ q, action, ...page }) {
     detail,
     at,
   }));
-  return { page: { ...found, rows }, actions: (await AuditEntry.distinct('action')).sort() };
+  return {
+    data: { ...found, rows },
+    meta: {
+      source: 'auditlog',
+      sourceLabel: 'Audit log (append only)',
+      actions: (await AuditEntry.distinct('action')).sort(),
+    },
+  };
 }

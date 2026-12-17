@@ -517,8 +517,7 @@ export default function ObjectDetail() {
             />
           </Panel>
           <InlineNote icon={Cpu}>
-            A rising mean motion with a falling perigee is orbital decay. The engineering decay watch
-            turns that trend into a re-entry window estimate, with its limitations stated.
+            A rising mean motion with a falling perigee is orbital decay.
           </InlineNote>
         </Section>
       )}
@@ -563,11 +562,7 @@ export default function ObjectDetail() {
       {row.orbitClass === 'LEO' && row.perigeeKm < 700 && (
         <Banner tone="warn" title="Low perigee" icon={TrendingDown}>
           The perigee of {km(row.perigeeKm, 0)} puts this object in measurable atmospheric drag.
-          Element sets go stale faster here, and the engineering decay watch carries a re-entry
-          window estimate for it.
-          <Link to="/app/engineering/decay" className="link ml-1">
-            Open decay watch
-          </Link>
+          Element sets go stale faster here.
         </Banner>
       )}
 

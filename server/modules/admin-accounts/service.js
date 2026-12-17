@@ -4,6 +4,8 @@ import { findPage, textFilter } from '../../lib/query.js';
 import { User } from '../auth/schema.js';
 import { endSessions, toPublic } from '../auth/service.js';
 
+const META = { source: 'users', sourceLabel: 'Account register' };
+
 const toRow = (user) => ({
   ...toPublic(user),
   status: user.status,
@@ -20,7 +22,7 @@ export async function listUsers({ q, role, status, sort, direction, ...page }) {
     .sort({ [sort]: direction, _id: 1 })
     .collation({ locale: 'en' });
   const found = await findPage(query, page);
-  return { ...found, rows: found.rows.map(toRow) };
+  return { data: { ...found, rows: found.rows.map(toRow) }, meta: META };
 }
 
 /** Change a role or suspend and reinstate an account, with an audit entry for each change. */
@@ -53,5 +55,5 @@ export async function updateUser(actorId, userId, { role, status }) {
   await user.save();
   if (user.status === 'suspended') await endSessions(user.id);
   for (const entry of entries) await writeAudit({ actorId, targetRef: user.id, ...entry });
-  return toRow(user);
+  return { data: toRow(user), meta: META };
 }

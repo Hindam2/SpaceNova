@@ -140,13 +140,6 @@ export const TOOLS = [
     input_schema: { type: 'object', properties: {} },
   },
   {
-    name: 'my_plans',
-    capability: 'observe',
-    lookingUp: () => 'Reading your observation plans…',
-    description: "The person's own observation plans: name, objects, location and dates.",
-    input_schema: { type: 'object', properties: {} },
-  },
-  {
     name: 'my_recent_observations',
     capability: 'observe',
     lookingUp: () => 'Reading your observation log…',
@@ -155,25 +148,6 @@ export const TOOLS = [
     input_schema: {
       type: 'object',
       properties: { limit: { type: 'integer', minimum: 1, maximum: 20 } },
-    },
-  },
-  {
-    name: 'element_set_history',
-    capability: 'engineering',
-    lookingUp: () => 'Reading the element-set history…',
-    description:
-      'Every stored element set of an object with its age, and the position residuals between successive sets (how far an older set has drifted from the newest).',
-    input_schema: { type: 'object', properties: { objectId: object() }, required: ['objectId'] },
-  },
-  {
-    name: 'decay_estimate',
-    capability: 'engineering',
-    lookingUp: () => 'Estimating orbital decay…',
-    description:
-      'Re-entry estimates for low-orbit objects (or one object): estimated re-entry date, the window around it, the inputs used (F10.7, Kp, perigee). These are rough estimates.',
-    input_schema: {
-      type: 'object',
-      properties: { objectId: object('Optional: only this object.') },
     },
   },
   {

@@ -1,6 +1,5 @@
 import { Link, Outlet } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { live } from '../../api/index.js';
 import { Brand } from './Brand.jsx';
 
 /**
@@ -29,9 +28,7 @@ export function AuthLayout() {
         </div>
         <footer className="shrink-0 px-6 py-5">
           <p className="text-2xs leading-relaxed text-ink-faint">
-            {live.auth
-              ? 'The SpaceNova server checks your password and stores only a bcrypt hash of it.'
-              : 'Phase 1 build. No credentials are transmitted or stored, and no account on this screen is real.'}
+            The SpaceNova server checks your password and stores only a bcrypt hash of it.
           </p>
         </footer>
       </div>

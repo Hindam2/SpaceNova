@@ -65,9 +65,6 @@ export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 /** Map a value from one range to 0..1, clamped. */
 export const normalise = (v, lo, hi) => clamp((v - lo) / (hi - lo), 0, 1);
 
-/** Linear interpolation. */
-export const lerp = (a, b, t) => a + (b - a) * t;
-
 /** A stable id from a label, for fixture rows. */
 export function slug(s) {
   return String(s)

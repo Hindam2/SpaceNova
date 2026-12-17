@@ -14,11 +14,11 @@ import { SourceTag, DegradedBanner } from '../../components/data/source.jsx';
 import {
   EclipseBadge, FreshnessBadge, MagnitudeBadge, QualityBadge, VisibilityBadge,
 } from '../../components/data/badges.jsx';
-import { useApi, useClock } from '../../hooks/useApi.js';
+import { useApi, useClock, useLocalState } from '../../hooks/useApi.js';
 import { useTracking } from '../../hooks/useTracking.js';
 import {
   events as eventsApi, launches as launchesApi, observations as observationsApi,
-  passes as passesApi, plans as plansApi, spaceWeather as weatherApi, tracking,
+  passes as passesApi, spaceWeather as weatherApi, tracking,
 } from '../../api/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import RolePanels from './RolePanels.jsx';
@@ -37,19 +37,16 @@ export default function Dashboard() {
   const sky = useApi(() => eventsApi.skyNow(activeLocation), [activeLocation?.id], {
     enabled: !!activeLocation,
   });
-  const planList = useApi(() => plansApi.list(), []);
-
   /*
-   * The dashboard reports on whichever plan is active, falling back to the
-   * most recent one. Plans name their objects directly, so there is nothing
-   * else to resolve.
+   * The dashboard reports on the objects chosen in the live tracker, falling
+   * back to the tracker's default selection until something has been chosen.
    */
-  const activePlan = useMemo(() => {
-    const rows = planList.data ?? [];
-    return rows.find((p) => p.status === 'active') ?? rows[0] ?? null;
-  }, [planList.data]);
-
-  const watchObjectIds = useMemo(() => activePlan?.objectIds ?? [], [activePlan]);
+  const [trackerSelection] = useLocalState('spacenova.trackerSelection', null);
+  const defaults = useApi(() => tracking.defaultSelection(), [], { enabled: !trackerSelection });
+  const watchObjectIds = useMemo(
+    () => trackerSelection ?? defaults.data ?? [],
+    [trackerSelection, defaults.data],
+  );
 
   const prediction = useApi(
     () =>
@@ -151,9 +148,9 @@ export default function Dashboard() {
                 Live tracker
               </Button>
             </Link>
-            <Link to="/app/planner">
-              <Button size="sm" variant="primary" icon={CalendarRange}>
-                Plan a session
+            <Link to="/app/log">
+              <Button size="sm" variant="primary" icon={ClipboardList}>
+                Log an observation
               </Button>
             </Link>
           </>
@@ -179,7 +176,7 @@ export default function Dashboard() {
         <StatTile
           label="Above the horizon now"
           value={num(aboveNow.length)}
-          hint={`Of ${num(states.length)} on the plan`}
+          hint={`Of ${num(states.length)} tracked`}
           icon={Binoculars}
         />
         <StatTile
@@ -297,11 +294,11 @@ export default function Dashboard() {
               icon={Binoculars}
               compact
               title="No passes in the next 48 hours"
-              description="Add more objects to the plan, or lower the minimum elevation for this site."
+              description="Track more objects, or lower the minimum elevation for this site."
               action={
-                <Link to="/app/planner">
+                <Link to="/app/tracker">
                   <Button size="sm" variant="outline">
-                    Open the planner
+                    Choose objects
                   </Button>
                 </Link>
               }
@@ -311,7 +308,7 @@ export default function Dashboard() {
 
         <Panel>
           <PanelHeader
-            title={activePlan ? `${activePlan.name}, live` : 'Tracked objects, live'}
+            title="Tracked objects, live"
             subtitle="Positions propagated in this browser from the cached element sets."
             icon={Radar}
             actions={elementSets.meta && <SourceTag meta={elementSets.meta} compact />}
@@ -394,8 +391,8 @@ export default function Dashboard() {
                 <EmptyState
                   compact
                   icon={Binoculars}
-                  title="No objects on the plan"
-                  description="Add objects to an observation plan to track them here."
+                  title="No objects tracked"
+                  description="Choose objects in the live tracker to follow them here."
                 />
               }
             />
@@ -408,9 +405,9 @@ export default function Dashboard() {
         title="Windows in the next eighteen hours"
         description="Ranked by quality. A window above the horizon that fails a visibility clause is listed with the clause that failed."
         actions={
-          <Link to="/app/planner">
+          <Link to="/app/tracker">
             <Button size="sm" variant="ghost" iconRight={ArrowRight}>
-              Full planner
+              Live tracker
             </Button>
           </Link>
         }
@@ -473,7 +470,7 @@ export default function Dashboard() {
                 compact
                 icon={CalendarRange}
                 title="Nothing in the next eighteen hours"
-                description="Nothing on the plan comes within range of this site tonight."
+                description="Nothing tracked comes within range of this site tonight."
               />
             }
           />
@@ -517,9 +514,6 @@ export default function Dashboard() {
                     { label: 'Aurora', value: percent(weather.data.auroraProbability) },
                   ]}
                 />
-                <InlineNote>
-                  The same indices scale the atmospheric density used by the decay estimates.
-                </InlineNote>
               </>
             ) : (
               <LoadingState compact label="Loading" />

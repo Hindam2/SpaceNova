@@ -1,5 +1,5 @@
 /**
- * One adapter per provider, keyed by the id of its source record. Each has the same three steps:
+ * Adapter: one adapter per provider, keyed by the id of its source record. Each has the same three steps:
  *   fetch(get, run)        asks the provider; `get` does the HTTP, so tests can answer from samples
  *   validate(raw)          returns the checked response, or throws InvalidResponse
  *   normalise(value, run)  turns it into records: objects, elementSets, launches, samples, cache

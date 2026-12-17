@@ -17,5 +17,4 @@ export * from './magnitude.js';
 export * from './visibility.js';
 export * from './score.js';
 export * from './passes.js';
-export * from './decay.js';
 export * from './vehicle.js';

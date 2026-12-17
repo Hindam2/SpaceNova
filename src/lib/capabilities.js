@@ -10,6 +10,6 @@ export const CAPABILITIES = {
   // An administrator runs the platform; they do not get another role's private
   // work. SRS section 2.6 gives every account exactly one role, and the Admin
   // privilege list names account, catalogue, source and threshold management,
-  // never research workspaces or element-set diagnostics.
+  // never research workspaces or engineering tools.
   admin: ['public', 'observe', 'admin'],
 };

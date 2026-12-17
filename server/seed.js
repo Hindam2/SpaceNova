@@ -1,6 +1,6 @@
 /** npm run seed: replace the contents of the database with the fixtures of src/mock. */
 import mongoose from 'mongoose';
-import { createApp } from './app.js';
+import { getApp } from './app.js';
 import { config } from './lib/config.js';
 import { connectDb } from './lib/db.js';
 import { seedDatabase } from './lib/seed.js';
@@ -19,7 +19,7 @@ if (!process.env.SEED_PASSWORD)
   throw new Error('SEED_PASSWORD is not set. Copy it from .env.example.');
 
 // Loading the modules first lets connectDb create their indexes before the data goes in.
-await createApp();
+await getApp();
 await connectDb(config.mongoUrl);
 console.table(await seedDatabase());
 await mongoose.disconnect();

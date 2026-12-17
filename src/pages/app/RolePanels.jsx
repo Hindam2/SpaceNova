@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Antenna, ArrowRight, FlaskConical, Globe2, ScrollText, TrendingDown } from 'lucide-react';
+import { Antenna, ArrowRight, FlaskConical, Globe2, ScrollText } from 'lucide-react';
 import { Panel, PanelBody, PanelFooter, PanelHeader } from '../../components/ui/panel.jsx';
 import { Badge } from '../../components/ui/primitives.jsx';
 import { InlineNote, LoadingState } from '../../components/ui/feedback.jsx';
@@ -7,13 +7,11 @@ import { SourceTag } from '../../components/data/source.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { admin, engineering, workspaces } from '../../api/index.js';
-import { age, dateShort, num } from '../../lib/format.js';
-
-const DECAY_TONE = { imminent: 'bad', decaying: 'warn', stable: 'good' };
+import { age, num } from '../../lib/format.js';
 
 /**
  * The panels a role adds to the dashboard (SRS 4.2.2): recent workspace activity for a
- * Researcher, ground-station bookings and decaying objects for an Engineer, and data-source
+ * Researcher, ground-station bookings for an Engineer, and data-source
  * health and recent audit entries for an Admin.
  */
 export default function RolePanels() {
@@ -21,7 +19,6 @@ export default function RolePanels() {
   const panels = [
     can('research') && <WorkspaceActivity key="workspaces" />,
     can('engineering') && <StationBookings key="stations" />,
-    can('engineering') && <DecayingObjects key="decay" />,
     can('admin') && <SourceHealth key="sources" />,
     can('admin') && <RecentAudit key="audit" />,
   ].filter(Boolean);
@@ -93,44 +90,6 @@ function StationBookings() {
   );
 }
 
-function DecayingObjects() {
-  const api = useApi(
-    () =>
-      engineering.decay({
-        status: ['imminent', 'decaying'],
-        sort: 'lifetimeDays',
-        direction: 'asc',
-        pageSize: 4,
-      }),
-    [],
-  );
-  const rows = api.data?.rows ?? [];
-  return (
-    <RolePanel
-      title="Decaying objects"
-      icon={TrendingDown}
-      api={api}
-      to="/app/engineering/decay"
-      more="Decay watch"
-      empty={rows.length ? null : 'No tracked object is decaying.'}
-      note={api.data?.disclaimer}
-    >
-      {rows.map((r) => (
-        <Item
-          key={r.objectId}
-          to={`/catalog/${r.objectId}`}
-          title={r.name}
-          detail={`Re-entry between ${dateShort(r.windowStart)} and ${dateShort(r.windowEnd)}`}
-          badge={
-            <Badge tone={DECAY_TONE[r.status]} size="sm" dot>
-              {r.status}
-            </Badge>
-          }
-        />
-      ))}
-    </RolePanel>
-  );
-}
 
 function SourceHealth() {
   const api = useApi(() => admin.dataSources(), []);

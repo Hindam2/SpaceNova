@@ -1,4 +1,5 @@
-import { skyAt } from '../../../src/api/events.js';
+import { gmstFor } from '../../../src/engine/propagate.js';
+import { moonPhase, skyCondition, sunLookAngles } from '../../../src/engine/sun.js';
 import { ApiError } from '../../lib/errors.js';
 import { getSettings } from '../../lib/settings.js';
 import { placeKey } from '../ingest/adapters/open-meteo.js';
@@ -7,7 +8,35 @@ import { CacheEntry, DataSource } from '../ingest/schema.js';
 import { runSource } from '../ingest/service.js';
 import { intervalMinutes } from '../ingest/sources.js';
 
-/** The Sun and the Moon at a place now, as events.skyNow() in src/api/events.js. */
+/** The Sun and the Moon at a place: whether the sky is dark enough to observe, and when that next changes. */
+function skyAt(location, threshold, now = new Date()) {
+  const sun = sunLookAngles(now, location, gmstFor(now));
+  const currentlyDark = sun.elevation <= threshold;
+
+  // Walk forward to the next time the sky crosses the darkness threshold.
+  let nextChangeAt = null;
+  for (let m = 5; m <= 60 * 26; m += 5) {
+    const t = new Date(now.getTime() + m * 60000);
+    const e = sunLookAngles(t, location, gmstFor(t)).elevation;
+    if (currentlyDark ? e > threshold : e <= threshold) {
+      nextChangeAt = t.toISOString();
+      break;
+    }
+  }
+
+  return {
+    location,
+    sunElevation: sun.elevation,
+    sunAzimuth: sun.azimuth,
+    condition: skyCondition(sun.elevation),
+    dark: currentlyDark,
+    threshold,
+    nextChangeAt,
+    moon: moonPhase(now),
+  };
+}
+
+/** The Sun and the Moon at a place now, for the header strip and the dashboard. */
 export async function sky({ lat, lon, alt }, now = new Date()) {
   const { twilightThresholdDeg } = await getSettings();
   return {

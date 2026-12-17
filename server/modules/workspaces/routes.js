@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireCapability } from '../../lib/auth-context.js';
-import { send } from '../../lib/envelope.js';
+import { answer, download } from '../../lib/envelope.js';
 import { validate } from '../../lib/validate.js';
 import {
   accessBody,
@@ -17,99 +17,123 @@ import * as service from './service.js';
 const router = Router();
 export default router;
 
-const LABEL = { sourceLabel: 'Research workspaces' };
 const PROJECT = '/workspaces/:workspaceId/projects/:projectId';
+const PEOPLE = '/workspaces/:workspaceId/collaborators';
 
 router.use('/workspaces', requireCapability('research'), async (req, res, next) => {
   await service.claimInvitations(req.user);
   next();
 });
 
-router.get('/workspaces', async (req, res) => {
-  send(res, await service.listWorkspaces(req.user.id), LABEL);
-});
+router.get(
+  '/workspaces',
+  answer((req) => service.listWorkspaces(req.user.id)),
+);
 
-router.post('/workspaces', validate(workspaceBody), async (req, res) => {
-  res.status(201);
-  send(res, await service.createWorkspace(req.user.id, req.input));
-});
+router.post(
+  '/workspaces',
+  validate(workspaceBody),
+  answer((req) => service.createWorkspace(req.user.id, req.input), { status: 201 }),
+);
 
-router.get('/workspaces/:workspaceId', async (req, res) => {
-  send(res, await service.getWorkspace(req.user.id, req.params.workspaceId), LABEL);
-});
+router.get(
+  '/workspaces/:workspaceId',
+  answer((req) => service.getWorkspace(req.user.id, req.params.workspaceId)),
+);
 
-router.delete('/workspaces/:workspaceId', async (req, res) => {
-  send(res, await service.removeWorkspace(req.user.id, req.params.workspaceId));
-});
+router.delete(
+  '/workspaces/:workspaceId',
+  answer((req) => service.removeWorkspace(req.user.id, req.params.workspaceId)),
+);
 
-router.post('/workspaces/:workspaceId/projects', validate(projectBody), async (req, res) => {
-  res.status(201);
-  send(res, await service.createProject(req.user.id, req.params.workspaceId, req.input));
-});
+router.post(
+  '/workspaces/:workspaceId/projects',
+  validate(projectBody),
+  answer((req) => service.createProject(req.user.id, req.params.workspaceId, req.input), {
+    status: 201,
+  }),
+);
 
-router.get(PROJECT, async (req, res) => {
-  const { workspaceId, projectId } = req.params;
-  send(res, await service.getProject(req.user.id, workspaceId, projectId));
-});
+router.get(
+  PROJECT,
+  answer(({ user, params }) => service.getProject(user.id, params.workspaceId, params.projectId)),
+);
 
-router.post(`${PROJECT}/notes`, validate(noteBody), async (req, res) => {
-  const { workspaceId, projectId } = req.params;
-  res.status(201);
-  send(res, await service.addNote(req.user, workspaceId, projectId, req.input));
-});
+router.post(
+  `${PROJECT}/notes`,
+  validate(noteBody),
+  answer(
+    ({ user, params, input }) => service.addNote(user, params.workspaceId, params.projectId, input),
+    { status: 201 },
+  ),
+);
 
-router.delete(`${PROJECT}/notes/:noteId`, async (req, res) => {
-  const { workspaceId, projectId, noteId } = req.params;
-  send(res, await service.removeNote(req.user.id, workspaceId, projectId, noteId));
-});
+router.delete(
+  `${PROJECT}/notes/:noteId`,
+  answer(({ user, params }) =>
+    service.removeNote(user.id, params.workspaceId, params.projectId, params.noteId),
+  ),
+);
 
-router.post(`${PROJECT}/datasets`, validate(freezeBody), async (req, res) => {
-  const { workspaceId, projectId } = req.params;
-  res.status(201);
-  send(res, await service.freezeDataset(req.user, workspaceId, projectId, req.input));
-});
+router.post(
+  `${PROJECT}/datasets`,
+  validate(freezeBody),
+  answer(
+    ({ user, params, input }) =>
+      service.freezeDataset(user, params.workspaceId, params.projectId, input),
+    { status: 201 },
+  ),
+);
 
-router.post(`${PROJECT}/datasets/upload`, validate(uploadBody), async (req, res) => {
-  const { workspaceId, projectId } = req.params;
-  res.status(201);
-  send(res, await service.uploadDataset(req.user, workspaceId, projectId, req.input));
-});
+router.post(
+  `${PROJECT}/datasets/upload`,
+  validate(uploadBody),
+  answer(
+    ({ user, params, input }) =>
+      service.uploadDataset(user, params.workspaceId, params.projectId, input),
+    { status: 201 },
+  ),
+);
 
 router.get(
   `${PROJECT}/datasets/:datasetId/export`,
   validate(exportQuery, 'query'),
-  async (req, res) => {
-    const { workspaceId, projectId, datasetId } = req.params;
-    const { filename, text, type } = await service.exportDataset(
-      req.user.id,
-      workspaceId,
-      projectId,
-      datasetId,
-      req.input.format,
-    );
-    res.attachment(filename).type(type).send(text);
-  },
+  download(({ user, params, input }) =>
+    service.exportDataset(
+      user.id,
+      params.workspaceId,
+      params.projectId,
+      params.datasetId,
+      input.format,
+    ),
+  ),
 );
 
 // There is no route that changes a dataset: a correction is a new dataset beside it.
-router.get(`${PROJECT}/datasets/:datasetId`, async (req, res) => {
-  const { workspaceId, projectId, datasetId } = req.params;
-  send(res, await service.getDataset(req.user.id, workspaceId, projectId, datasetId));
-});
+router.get(
+  `${PROJECT}/datasets/:datasetId`,
+  answer(({ user, params }) =>
+    service.getDataset(user.id, params.workspaceId, params.projectId, params.datasetId),
+  ),
+);
 
-const PEOPLE = '/workspaces/:workspaceId/collaborators';
+router.post(
+  PEOPLE,
+  validate(inviteBody),
+  answer((req) => service.invite(req.user, req.params.workspaceId, req.input), { status: 201 }),
+);
 
-router.post(PEOPLE, validate(inviteBody), async (req, res) => {
-  res.status(201);
-  send(res, await service.invite(req.user, req.params.workspaceId, req.input));
-});
+router.patch(
+  `${PEOPLE}/:userId`,
+  validate(accessBody),
+  answer(({ user, params, input }) =>
+    service.updateCollaborator(user.id, params.workspaceId, params.userId, input),
+  ),
+);
 
-router.patch(`${PEOPLE}/:userId`, validate(accessBody), async (req, res) => {
-  const { workspaceId, userId } = req.params;
-  send(res, await service.updateCollaborator(req.user.id, workspaceId, userId, req.input));
-});
-
-router.delete(`${PEOPLE}/:userId`, async (req, res) => {
-  const { workspaceId, userId } = req.params;
-  send(res, await service.removeCollaborator(req.user.id, workspaceId, userId));
-});
+router.delete(
+  `${PEOPLE}/:userId`,
+  answer(({ user, params }) =>
+    service.removeCollaborator(user.id, params.workspaceId, params.userId),
+  ),
+);

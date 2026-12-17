@@ -64,11 +64,6 @@ export function downloadCsv(filename, rows, columns, preamble = []) {
   return rows.length;
 }
 
-/** Download any value as pretty-printed JSON. */
-export function downloadJson(filename, value) {
-  saveText(filename, jsonText(value), 'application/json;charset=utf-8');
-}
-
 /** A filename-safe version of a title, for export filenames. */
 export function fileSlug(s) {
   return String(s)

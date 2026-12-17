@@ -1,6 +1,6 @@
-/** The http version of src/api/workspaces.js. Switch it on with VITE_API_WORKSPACES=http. */
+/** Research workspaces, projects, datasets, notes and collaborators (Researcher). */
 
-import { request } from '../request.js';
+import { request } from './request.js';
 
 const ws = (workspaceId) => `/workspaces/${encodeURIComponent(workspaceId)}`;
 const project = (workspaceId, projectId) =>

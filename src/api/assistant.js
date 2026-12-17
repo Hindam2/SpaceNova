@@ -1,5 +1,5 @@
 /**
- * The assistant on the server, switched on with VITE_API_ASSISTANT=http.
+ * The SpaceNova assistant, answered by the server.
  *
  *   POST   /api/assistant/conversations
  *   GET    /api/assistant/conversations, /api/assistant/conversations/:id, /api/assistant/usage
@@ -7,8 +7,8 @@
  *   DELETE /api/assistant/conversations/:id
  */
 
-import { ApiError } from '../client.js';
-import { request } from '../request.js';
+import { ApiError } from './client.js';
+import { request } from './request.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

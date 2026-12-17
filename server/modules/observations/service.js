@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { csvText } from '../../../src/lib/download.js';
+import { writeAudit } from '../../lib/audit.js';
 import { ApiError } from '../../lib/errors.js';
-import { onUserDeleted } from '../../lib/events.js';
 import { findPage, textFilter } from '../../lib/query.js';
 import { ElementSet, SpaceObject } from '../catalog/schema.js';
 import { Location } from '../locations/schema.js';
@@ -11,6 +11,8 @@ import { OUTCOMES, Observation, SORTS } from './schema.js';
 const HOUR = 3_600_000;
 // A phone's clock may run a little ahead of the server's.
 const CLOCK_SLACK = 5 * 60_000;
+
+const META = { sourceLabel: 'Observation log' };
 
 const notFound = () => new ApiError('Entry not found.', { status: 404, code: 'not_found' });
 
@@ -68,7 +70,10 @@ export async function listLog(userId, query) {
     Observation.find(filter).sort({ [SORTS[sort]]: order, _id: order }),
     { page, pageSize },
   );
-  return { ...found, rows: found.rows.map(toEntry), stats: await logStats(userId) };
+  return {
+    data: { ...found, rows: found.rows.map(toEntry), stats: await logStats(userId) },
+    meta: META,
+  };
 }
 
 export async function createEntry(userId, input) {
@@ -112,18 +117,19 @@ export async function createEntry(userId, input) {
     hasImage: false,
   };
   await Observation.create(stored);
-  return toEntry(stored);
+  return { data: toEntry(stored), meta: META };
 }
 
 export async function removeEntry(userId, id) {
   const { deletedCount } = await Observation.deleteOne({ _id: id, userId });
   if (!deletedCount) throw notFound();
-  return { removed: true };
+  return { data: { removed: true }, meta: META };
 }
 
-onUserDeleted(async (userId) => {
+/** Delete this person's records in this module. Account deletion calls it (profile/service.js). */
+export async function deleteUserData(userId) {
   await Observation.deleteMany({ userId });
-});
+}
 
 /** The columns of the anonymised log. Ids, the site's name and height, and free text stay out. */
 const ANONYMOUS = [
@@ -144,8 +150,11 @@ const ANONYMOUS = [
   'longitude',
 ].map((key) => ({ header: key, key }));
 
-/** Every observer's log as CSV, for the success model, with each site to whole degrees. */
-export async function anonymisedLog() {
+/**
+ * Every observer's log as CSV, for the success model, with each site to whole degrees. An
+ * administrative action, so it is in the audit log (SRS 4.12.5).
+ */
+export async function anonymisedLog(actorId) {
   const entries = await Observation.find().sort({ observedAt: 1, _id: 1 }).lean();
   const rows = entries.map(({ observedAt, site, ...entry }) => ({
     ...entry,
@@ -153,5 +162,11 @@ export async function anonymisedLog() {
     latitude: Math.round(site.latitude),
     longitude: Math.round(site.longitude),
   }));
-  return { count: rows.length, text: csvText(rows, ANONYMOUS) };
+  await writeAudit({
+    actorId,
+    action: 'observations.export',
+    targetRef: 'observations',
+    detail: `Exported ${rows.length} log entries for the success model, without ids or names, sites to whole degrees.`,
+  });
+  return { filename: 'observations-anonymised.csv', text: csvText(rows, ANONYMOUS) };
 }

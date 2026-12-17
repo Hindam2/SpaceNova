@@ -1,9 +1,6 @@
-/**
- * The http version of the stations and vehicles of src/api/engineering.js, the records Engineers
- * keep. Switch it on with VITE_API_ENGINEERING_STATIONS=http. Decay and diagnostics stay computed.
- */
+/** Ground stations, bookings and vehicle designs (Engineer). */
 
-import { request } from '../request.js';
+import { request } from './request.js';
 
 const station = (id) => `/stations/${encodeURIComponent(id)}`;
 const design = (id) => `/vehicles/${encodeURIComponent(id)}`;

@@ -134,19 +134,6 @@ export function Tag({ className, children, mono = true }) {
   );
 }
 
-export function StatusDot({ tone = 'default', pulse, label }) {
-  const t = TONES[tone] ?? TONES.default;
-  return (
-    <span className="relative inline-flex h-2 w-2 shrink-0" title={label}>
-      {pulse && (
-        <span className={cn('absolute inset-0 rounded-full opacity-60', t.dot, 'animate-pulse-ring')} aria-hidden />
-      )}
-      <span className={cn('relative h-2 w-2 rounded-full', t.dot)} aria-hidden />
-      {label && <span className="sr-only">{label}</span>}
-    </span>
-  );
-}
-
 export function Avatar({ name, size = 'md', className }) {
   const box = { sm: 'h-6 w-6 text-2xs', md: 'h-8 w-8 text-xs', lg: 'h-11 w-11 text-sm' }[size];
   const letters = (name ?? '?')
@@ -175,20 +162,4 @@ export function Spinner({ size = 16, className }) {
 /** A flat pulse rather than a sweeping gradient: the system has no gradients. */
 export function Skeleton({ className }) {
   return <span className={cn('block animate-pulse rounded bg-overlay', className)} aria-hidden />;
-}
-
-export function Divider({ className, vertical }) {
-  return vertical ? (
-    <span className={cn('inline-block w-px self-stretch bg-line', className)} aria-hidden />
-  ) : (
-    <hr className={cn('border-t border-line', className)} />
-  );
-}
-
-export function Kbd({ children }) {
-  return (
-    <kbd className="rounded border border-line-strong bg-overlay px-1.5 py-0.5 text-2xs text-ink-dim">
-      {children}
-    </kbd>
-  );
 }

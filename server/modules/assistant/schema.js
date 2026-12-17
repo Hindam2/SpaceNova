@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 
 /*
  * P5's two collections (plan section 03): assistantconversations and assistantusage.
- * Both name the person in userId, so server/lib/events.js can check they are emptied when an
+ * Both name the person in userId, so deleteUserData in service.js can empty them when an
  * account is deleted.
  */
 

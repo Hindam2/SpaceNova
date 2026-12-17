@@ -15,7 +15,7 @@ import { ComputedNotice, SourceTag } from '../../components/data/source.jsx';
 import { EclipseBadge, FreshnessBadge, OrbitBadge } from '../../components/data/badges.jsx';
 import { useApi, useDebounced, useLocalState } from '../../hooks/useApi.js';
 import { useTracking } from '../../hooks/useTracking.js';
-import { catalog, plans as plansApi, tracking } from '../../api/index.js';
+import { catalog, tracking } from '../../api/index.js';
 import { useSettings } from '../../context/SettingsContext.jsx';
 import { compass, deg, hz, km, kms, latLon, num } from '../../lib/format.js';
 
@@ -32,7 +32,6 @@ export default function Tracker() {
   const debounced = useDebounced(query, 250);
 
   const defaults = useApi(() => tracking.defaultSelection(), []);
-  const planList = useApi(() => plansApi.list(), []);
   const suggestions = useApi(() => catalog.suggest(debounced, 24), [debounced], {
     enabled: pickerOpen,
   });
@@ -135,7 +134,7 @@ export default function Tracker() {
           <EmptyState
             icon={Satellite}
             title="Nothing selected"
-            description="Choose objects from the catalogue, or take them from a saved observation plan."
+            description="Choose objects from the catalogue to track them live."
             action={
               <Button size="sm" variant="primary" icon={Plus} onClick={() => setPickerOpen(true)}>
                 Choose objects
@@ -420,7 +419,7 @@ export default function Tracker() {
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Choose objects to track"
-        description="Take the objects from a saved plan, or search the whole catalogue."
+        description="Search the whole catalogue."
         width="w-[30rem]"
         footer={
           <>
@@ -434,46 +433,6 @@ export default function Tracker() {
         }
       >
         <div className="space-y-5">
-          {(planList.data ?? []).length > 0 && (
-            <section className="space-y-2.5">
-              <p className="label-caps">From a saved plan</p>
-              {(planList.data ?? []).map((plan) => {
-                const planObjects = plan.objectIds ?? [];
-                const allSelected =
-                  planObjects.length > 0 && planObjects.every((id) => ids.includes(id));
-                return (
-                  <div
-                    key={plan.id}
-                    className="flex items-center justify-between gap-3 rounded-md border border-line bg-base/50 px-3 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-xs text-ink">{plan.name}</p>
-                      <p className="text-2xs text-ink-faint">
-                        {planObjects.length} object{planObjects.length === 1 ? '' : 's'} &middot;{' '}
-                        {plan.locationName}
-                      </p>
-                    </div>
-                    <Button
-                      size="xs"
-                      variant={allSelected ? 'ghost' : 'outline'}
-                      disabled={planObjects.length === 0}
-                      onClick={() =>
-                        setSelectedIds((current) => {
-                          const set = new Set(current ?? []);
-                          if (allSelected) planObjects.forEach((id) => set.delete(id));
-                          else planObjects.forEach((id) => set.add(id));
-                          return [...set];
-                        })
-                      }
-                    >
-                      {allSelected ? 'Remove' : 'Add all'}
-                    </Button>
-                  </div>
-                );
-              })}
-            </section>
-          )}
-
           <section className="space-y-2.5">
             <p className="label-caps">Search the catalogue</p>
             <SearchInput value={query} onChange={setQuery} placeholder="Name or catalogue number" autoFocus />

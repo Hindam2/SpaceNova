@@ -1,6 +1,6 @@
 /**
  * Pass detection and refinement, SRS Appendix A.4, assembled with A.5 to A.8
- * into the pass records the planner and the pass detail screen display.
+ * into the pass records the dashboard and the pass detail screen display.
  *
  * The scan is coarse (default 30 s) because a pass that clears 10 degrees lasts
  * minutes, and the edges are then refined by bisection to the 1 s tolerance the

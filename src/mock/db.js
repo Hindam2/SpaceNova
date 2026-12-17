@@ -15,7 +15,7 @@ import { buildStations, buildBookings } from './stations.js';
 import { buildWorkspaces } from './research.js';
 import { buildVehicleDesigns } from './vehicles.js';
 import { buildDataSources, buildAuditLog } from './ops.js';
-import { buildLocations, buildPlans, buildObservationLog } from './user-data.js';
+import { buildLocations, buildObservationLog } from './user-data.js';
 import { DEFAULTS } from '../engine/defaults.js';
 
 function build() {
@@ -30,7 +30,6 @@ function build() {
   const workspaces = buildWorkspaces(users, objects, now);
   const dataSources = buildDataSources(now);
   const locations = buildLocations(now);
-  const plans = buildPlans(locations, objects, now);
   const observations = buildObservationLog(objects, locations, now);
   const auditLog = buildAuditLog(users, now);
 
@@ -54,7 +53,6 @@ function build() {
     workspaces,
     dataSources,
     locations,
-    plans,
     observations,
     auditLog,
     vehicleDesigns,
@@ -71,15 +69,4 @@ let instance = null;
 export function db() {
   if (!instance) instance = build();
   return instance;
-}
-
-/** Rebuild from the seeds. Used by the "reset fixtures" action. */
-export function resetDb() {
-  instance = build();
-  return instance;
-}
-
-/** Cloud-cover lookup for a location, or a null lookup when there is none. */
-export function cloudForecastFor(locationId) {
-  return db().cloudForecasts.get(locationId) ?? { at: () => null, points: [] };
 }

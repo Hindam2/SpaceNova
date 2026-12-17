@@ -121,19 +121,6 @@ export const shapeLaunch = (l) => ({
   status: l.status?.name ?? l.status,
 });
 
-export const shapePlan = (p) => ({
-  id: p.id,
-  name: p.name,
-  status: p.status,
-  objectIds: p.objectIds,
-  locationId: p.locationId,
-  locationName: p.locationName ?? null,
-  startsAt: p.startsAt ?? p.start ?? null,
-  endsAt: p.endsAt ?? p.end ?? null,
-  spanDays: p.spanDays ?? null,
-  createdAt: p.createdAt,
-});
-
 export const shapeObservation = (o) => ({
   id: o.id,
   objectId: o.objectId,
@@ -246,13 +233,5 @@ export function proposeQuery({ label, filters = {} }) {
     saved: false,
     howToSave:
       'Open your research workspace, choose the project, and save this query from the Queries tab.',
-  };
-}
-
-/** An element-set history without the raw element lines, which the model does not need. */
-export function shapeHistory(data) {
-  return {
-    ...data,
-    sets: (data.sets ?? []).slice(0, 15).map(({ line1, line2, tle, ...set }) => set),
   };
 }

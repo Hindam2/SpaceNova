@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../../test/helpers.js';
 
-/* Pass prediction on the server (P4), against the seeded catalog, locations and plans. */
+/* Pass prediction on the server (P4), against the seeded catalog and locations. */
 
 const OBSERVER = 'layla-haddad';
 const ISS = '25544-iss-zarya';
-const GOES = '51850-goes-18';
+// Parked at 7° W, so always above Cairo's horizon.
+const NILESAT = '52778-nilesat-301';
 const as = (request, user = OBSERVER) => request.set('X-Dev-User', user);
 const predict = (body, user) => as(api.post('/api/passes/predict').send(body), user);
 
@@ -36,9 +37,9 @@ describe('POST /api/passes/predict', () => {
   });
 
   test('lists a geostationary satellite as always up instead of leaving it out', async () => {
-    const { body } = await predict({ objectIds: [GOES], hours: 24 }).expect(200);
+    const { body } = await predict({ objectIds: [NILESAT], hours: 24 }).expect(200);
     expect(body.data.passes).toEqual([]);
-    expect(body.data.alwaysUp).toEqual([expect.objectContaining({ objectId: GOES })]);
+    expect(body.data.alwaysUp).toEqual([expect.objectContaining({ objectId: NILESAT })]);
   });
 
   test('uses another of the person’s locations, and refuses someone else’s', async () => {
@@ -92,21 +93,6 @@ describe('GET /api/passes/:objectId', () => {
     const { body } = await as(api.get(`/api/passes/${ISS}`).query({ aos: gone })).expect(404);
     expect(body.error.code).toBe('expired');
     await as(api.get(`/api/passes/${ISS}`)).expect(400);
-  });
-});
-
-describe('GET /api/plans/:id/windows', () => {
-  test('computes the windows of a saved plan with its conflicts', async () => {
-    const { body } = await as(api.get('/api/plans/tonight-from-the-rooftop/windows')).expect(200);
-    expect(body.data.plan.id).toBe('tonight-from-the-rooftop');
-    expect(body.data.counts.kept).toBe(body.data.windows.length);
-    expect(body.data.counts.dropped).toBe(body.data.conflicts.length);
-    expect(body.meta.turnaroundMinutes).toBe(2);
-  });
-
-  test('a plan is private to its owner', async () => {
-    await as(api.get('/api/plans/tonight-from-the-rooftop/windows'), 'mohammed-essam').expect(404);
-    await as(api.get('/api/plans/no-such-plan/windows')).expect(404);
   });
 });
 

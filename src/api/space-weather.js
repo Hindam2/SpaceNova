@@ -1,6 +1,6 @@
-/** The http version of src/api/space-weather.js. Switch it on with VITE_API_SPACE_WEATHER=http. */
+/** Space weather: the K index and its forecast. */
 
-import { request } from '../request.js';
+import { request } from './request.js';
 
 export default {
   summary: () => request('GET', '/space-weather'),

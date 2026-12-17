@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { send } from '../../lib/envelope.js';
+import { answer } from '../../lib/envelope.js';
 import { ApiError } from '../../lib/errors.js';
 import { authLimiter } from '../../lib/rate-limit.js';
 import { validate } from '../../lib/validate.js';
@@ -27,61 +27,86 @@ export function clearSession(res) {
 /** The refresh cookie as text. cookie-parser turns a value that starts with "j:" into an object. */
 const refreshCookie = (req) => String(req.cookies.sn_refresh ?? '');
 
-router.post('/auth/register', authLimiter, validate(registerBody), async (req, res) => {
-  res.status(201);
-  send(res, await service.register(req.input));
-});
+const sessionEnded = () =>
+  new ApiError('Your session has ended. Sign in again.', { status: 401, code: 'unauthenticated' });
 
-router.post('/auth/verify-email', authLimiter, validate(tokenBody), async (req, res) => {
-  await service.verifyEmail(req.input.token);
-  send(res, { verified: true });
-});
+router.post(
+  '/auth/register',
+  authLimiter,
+  validate(registerBody),
+  answer((req) => service.register(req.input), { status: 201 }),
+);
 
-router.post('/auth/resend-verification', authLimiter, validate(emailBody), (req, res) => {
-  service.resendVerification(req.input.email);
-  send(res, { sent: true });
-});
+router.post(
+  '/auth/verify-email',
+  authLimiter,
+  validate(tokenBody),
+  answer((req) => service.verifyEmail(req.input.token)),
+);
 
-router.post('/auth/forgot-password', authLimiter, validate(emailBody), (req, res) => {
-  service.requestPasswordReset(req.input.email);
-  send(res, { sent: true });
-});
+router.post(
+  '/auth/resend-verification',
+  authLimiter,
+  validate(emailBody),
+  answer((req) => service.resendVerification(req.input.email)),
+);
 
-router.post('/auth/reset-password', authLimiter, validate(resetBody), async (req, res) => {
-  await service.resetPassword(req.input);
-  send(res, { reset: true });
-});
+router.post(
+  '/auth/forgot-password',
+  authLimiter,
+  validate(emailBody),
+  answer((req) => service.requestPasswordReset(req.input.email)),
+);
 
-router.post('/auth/login', authLimiter, validate(loginBody), async (req, res) => {
-  const { user, ...tokens } = await service.login(req.input, req.get('User-Agent'));
-  setSession(res, tokens);
-  send(res, user);
-});
+router.post(
+  '/auth/reset-password',
+  authLimiter,
+  validate(resetBody),
+  answer((req) => service.resetPassword(req.input)),
+);
 
-router.post('/auth/refresh', authLimiter, async (req, res) => {
-  const tokens = await service.refresh(refreshCookie(req));
-  if (!tokens) {
+router.post(
+  '/auth/login',
+  authLimiter,
+  validate(loginBody),
+  answer(async (req, res) => {
+    const result = await service.login(req.input, req.get('User-Agent'));
+    setSession(res, result.session);
+    return result;
+  }),
+);
+
+router.post(
+  '/auth/refresh',
+  authLimiter,
+  answer(async (req, res) => {
+    const result = await service.refresh(refreshCookie(req));
+    if (!result) {
+      clearSession(res);
+      throw sessionEnded();
+    }
+    setSession(res, result.session);
+    return result;
+  }),
+);
+
+router.post(
+  '/auth/logout',
+  answer(async (req, res) => {
+    const result = await service.logout(refreshCookie(req));
     clearSession(res);
-    throw new ApiError('Your session has ended. Sign in again.', {
-      status: 401,
-      code: 'unauthenticated',
-    });
-  }
-  setSession(res, tokens);
-  send(res, { refreshed: true });
-});
-
-router.post('/auth/logout', async (req, res) => {
-  await service.logout(refreshCookie(req));
-  clearSession(res);
-  send(res, true);
-});
+    return result;
+  }),
+);
 
 /** Who is signed in, or null for a guest. */
-router.get('/auth/me', async (req, res) => {
-  if (!req.user && refreshCookie(req)) {
-    // The access token is gone but the session may not be: a 401 makes the client refresh and ask again.
-    throw new ApiError('Sign in to continue.', { status: 401, code: 'unauthenticated' });
-  }
-  send(res, req.user ? await service.publicUser(req.user.id) : null);
-});
+router.get(
+  '/auth/me',
+  answer((req) => {
+    if (!req.user && refreshCookie(req)) {
+      // The access token is gone but the session may not be: a 401 makes the client refresh and ask again.
+      throw new ApiError('Sign in to continue.', { status: 401, code: 'unauthenticated' });
+    }
+    return service.currentUser(req.user?.id);
+  }),
+);

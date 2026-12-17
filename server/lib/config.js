@@ -1,5 +1,6 @@
 /**
- * Everything the server reads from the environment, checked once at start.
+ * Singleton: everything the server reads from the environment, checked once at start and shared
+ * by every module.
  * The values live in `.env` (see `.env.example`); no secret has a default here.
  */
 

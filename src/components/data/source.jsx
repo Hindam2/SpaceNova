@@ -1,4 +1,4 @@
-import { Cpu, Database, CloudOff, Clock, FlaskConical, Radio } from 'lucide-react';
+import { Cpu, Database, CloudOff, FlaskConical, Radio } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
 import { age, utcStamp } from '../../lib/format.js';
 import { Tooltip } from '../ui/overlay.jsx';
@@ -79,19 +79,6 @@ export function SourceTag({ meta, className, showStamp = false, compact = false 
         {showStamp && retrieved && (
           <span className="tnum hidden font-mono opacity-70 lg:inline">{utcStamp(retrieved)}</span>
         )}
-      </span>
-    </Tooltip>
-  );
-}
-
-/** Just the age, for table cells and small readouts. */
-export function AgeTag({ at, label = 'Updated', className }) {
-  if (!at) return null;
-  return (
-    <Tooltip label={`${label}: ${utcStamp(at)}`}>
-      <span className={cn('inline-flex items-center gap-1 text-2xs text-ink-faint', className)}>
-        <Clock size={10} aria-hidden />
-        <span className="tnum font-mono">{age(at)}</span>
       </span>
     </Tooltip>
   );

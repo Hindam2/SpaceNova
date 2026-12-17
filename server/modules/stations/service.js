@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { slug } from '../../../src/lib/random.js';
 import { ApiError } from '../../lib/errors.js';
-import { onUserDeleted } from '../../lib/events.js';
 import { getSettings } from '../../lib/settings.js';
 import { User } from '../auth/schema.js';
 import { SpaceObject } from '../catalog/schema.js';
@@ -71,6 +70,8 @@ async function bookingsAt(stations) {
   );
 }
 
+const META = { sourceLabel: 'Ground station register' };
+
 export async function listStations() {
   const stations = await GroundStation.find().sort({ name: 1 }).lean();
   const [bookings, owners] = await Promise.all([
@@ -80,14 +81,17 @@ export async function listStations() {
       stations.map(({ ownerId }) => ownerId),
     ),
   ]);
-  return stations.map((station) => {
-    const list = bookings.get(station._id);
-    return {
-      ...toStation(station, owners),
-      bookingCount: list.length,
-      conflictCount: list.filter(({ status }) => status === 'conflict').length,
-    };
-  });
+  return {
+    data: stations.map((station) => {
+      const list = bookings.get(station._id);
+      return {
+        ...toStation(station, owners),
+        bookingCount: list.length,
+        conflictCount: list.filter(({ status }) => status === 'conflict').length,
+      };
+    }),
+    meta: META,
+  };
 }
 
 async function findStation(id) {
@@ -96,13 +100,18 @@ async function findStation(id) {
   return station;
 }
 
-export async function getStation(id) {
+/** A station with its bookings, as the routes and the other functions here use it. */
+async function stationRecord(id) {
   const station = await findStation(id);
   const [bookings, owners] = await Promise.all([
     bookingsAt([station]),
     namesOf(User, [station.ownerId]),
   ]);
   return { station: toStation(station, owners), bookings: bookings.get(id) };
+}
+
+export async function getStation(id) {
+  return { data: await stationRecord(id), meta: META };
 }
 
 export async function createStation(user, input) {
@@ -122,14 +131,14 @@ export async function createStation(user, input) {
     lastCalibratedAt: null,
     utilisation: 0,
   });
-  return (await getStation(_id)).station;
+  return { data: (await stationRecord(_id)).station, meta: META };
 }
 
 /** Change the configuration. The conflicts follow, since they are worked out on every read. */
 export async function updateStation(id, patch) {
   const { matchedCount } = await GroundStation.updateOne({ _id: id }, { $set: patch });
   if (!matchedCount) throw notFound('Station');
-  return (await getStation(id)).station;
+  return { data: (await stationRecord(id)).station, meta: META };
 }
 
 export async function removeStation(userId, id) {
@@ -142,7 +151,7 @@ export async function removeStation(userId, id) {
   }
   await Booking.deleteMany({ stationId: id });
   await GroundStation.deleteOne({ _id: id });
-  return { removed: true };
+  return { data: { removed: true }, meta: META };
 }
 
 export async function book(user, stationId, input) {
@@ -174,20 +183,23 @@ export async function book(user, stationId, input) {
     requestedById: user.id,
     createdAt: new Date(),
   });
-  return (await getStation(stationId)).bookings.find((booking) => booking.id === id);
+  return {
+    data: (await stationRecord(stationId)).bookings.find((booking) => booking.id === id),
+    meta: META,
+  };
 }
 
 export async function cancelBooking(id) {
   const { deletedCount } = await Booking.deleteOne({ _id: id });
   if (!deletedCount) throw notFound('Booking');
-  return { cancelled: true };
+  return { data: { cancelled: true }, meta: META };
 }
 
-/** A deleted account takes the stations it owns, with their bookings, and the bookings it asked for. */
-onUserDeleted(async (userId) => {
+/** Delete this person's records in this module. Account deletion calls it (profile/service.js). */
+export async function deleteUserData(userId) {
   const owned = await GroundStation.find({ ownerId: userId }, { _id: 1 }).lean();
   await Booking.deleteMany({
     $or: [{ stationId: { $in: owned.map(({ _id }) => _id) } }, { requestedById: userId }],
   });
   await GroundStation.deleteMany({ ownerId: userId });
-});
+}

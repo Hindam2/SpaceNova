@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { slug } from '../../../src/lib/random.js';
 import { ApiError } from '../../lib/errors.js';
-import { onUserDeleted } from '../../lib/events.js';
 import { getSettings } from '../../lib/settings.js';
-import { Plan } from '../plans/schema.js';
 import { Location } from './schema.js';
 
 // The default site first, as the screens and the site switcher expect.
 const ORDER = { isDefault: -1, name: 1 };
+
+const META = { sourceLabel: 'Saved observer locations' };
 
 const notFound = () => new ApiError('Location not found.', { status: 404, code: 'not_found' });
 
@@ -30,7 +30,8 @@ export async function ownLocation(userId, id) {
 export const defaultLocation = (userId) => Location.findOne({ userId }).sort(ORDER).lean();
 
 export async function listLocations(userId) {
-  return (await Location.find({ userId }).sort(ORDER).lean()).map(toLocation);
+  const found = await Location.find({ userId }).sort(ORDER).lean();
+  return { data: found.map(toLocation), meta: META };
 }
 
 export async function createLocation(userId, input) {
@@ -50,7 +51,7 @@ export async function createLocation(userId, input) {
     lastUsedAt: now,
   };
   await Location.create(location);
-  return toLocation(location);
+  return { data: toLocation(location), meta: META };
 }
 
 export async function updateLocation(userId, id, patch) {
@@ -65,7 +66,7 @@ export async function updateLocation(userId, id, patch) {
     await Location.updateMany({ userId, _id: { $ne: id } }, { isDefault: false });
 
   await Location.updateOne({ _id: id, userId }, { $set: changes });
-  return toLocation(await ownLocation(userId, id));
+  return { data: toLocation(await ownLocation(userId, id)), meta: META };
 }
 
 export async function removeLocation(userId, id) {
@@ -73,24 +74,15 @@ export async function removeLocation(userId, id) {
   if ((await Location.countDocuments({ userId })) === 1) {
     throw new ApiError('Keep at least one observer location.', { status: 409, code: 'conflict' });
   }
-  // A plan without its site could not be opened again.
-  const planned = await Plan.countDocuments({ userId, locationId: id });
-  if (planned) {
-    throw new ApiError(
-      planned === 1
-        ? 'A saved plan uses this location. Delete the plan first.'
-        : `${planned} saved plans use this location. Delete them first.`,
-      { status: 409, code: 'in_use' },
-    );
-  }
   await Location.deleteOne({ _id: id, userId });
   if (location.isDefault) {
     const next = await defaultLocation(userId);
     await Location.updateOne({ _id: next._id }, { isDefault: true });
   }
-  return { removed: true };
+  return { data: { removed: true }, meta: META };
 }
 
-onUserDeleted(async (userId) => {
+/** Delete this person's records in this module. Account deletion calls it (profile/service.js). */
+export async function deleteUserData(userId) {
   await Location.deleteMany({ userId });
-});
+}

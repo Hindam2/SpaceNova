@@ -1,9 +1,9 @@
 import request from 'supertest';
 import { beforeEach, expect, vi } from 'vitest';
-import { createApp } from '../app.js';
+import { getApp } from '../app.js';
 import { sendMail } from '../lib/mail.js';
 
-export const app = await createApp();
+export const app = await getApp();
 
 // Each test is its own visitor, so one test's sign-in attempts do not use up another's ten a minute.
 app.set('trust proxy', 1);

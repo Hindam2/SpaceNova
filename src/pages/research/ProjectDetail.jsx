@@ -330,7 +330,7 @@ export default function ProjectDetail() {
                 compact
                 icon={Play}
                 title="No saved queries"
-                description="Queries saved from the catalogue and planner appear here."
+                description="Queries saved from the catalogue appear here."
               />
             }
           />

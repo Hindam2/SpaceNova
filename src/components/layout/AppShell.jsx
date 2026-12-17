@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Check, ChevronDown, LogOut, MapPin, Menu, Moon, PanelLeftClose,
-  PanelLeftOpen, RefreshCw, Ruler, Sparkles, Sun, UserCog, X,
+  PanelLeftOpen, Ruler, Sparkles, Sun, UserCog, X,
 } from 'lucide-react';
 import { AssistantDrawer } from '../assistant/AssistantDrawer.jsx';
 import { cn } from '../../lib/cn.js';
@@ -11,8 +11,8 @@ import { NAV_GROUPS } from './nav-config.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSettings } from '../../context/SettingsContext.jsx';
 import { useApi, useClock, useLocalState } from '../../hooks/useApi.js';
-import { admin, demoSignIn, events as eventsApi, live } from '../../api/index.js';
-import { Badge, Button, IconButton, Avatar, StatusDot } from '../ui/primitives.jsx';
+import { demoSignIn, events as eventsApi } from '../../api/index.js';
+import { Badge, Button, IconButton, Avatar } from '../ui/primitives.jsx';
 import { Dropdown, MenuItem, MenuLabel, MenuSeparator, Tooltip } from '../ui/overlay.jsx';
 import { useToast, LoadingState } from '../ui/feedback.jsx';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
@@ -20,7 +20,6 @@ import { clockUTC, deg, timeShort } from '../../lib/format.js';
 import { ROLES } from '../../mock/people.js';
 
 /** The modules that read the server, out of all of them. */
-const LIVE = Object.keys(live).filter((name) => live[name]);
 
 /** Routes that take over the whole frame rather than sitting in the page column. */
 const WORKSPACE_PATHS = [/^\/app\/engineering\/vehicles/];
@@ -154,59 +153,10 @@ function Sidebar({ groups, collapsed, mobileOpen, onCloseMobile }) {
         ))}
       </nav>
 
-      <FixtureFooter collapsed={collapsed} />
     </aside>
   );
 }
 
-/**
- * The build-state footer. It is here, on every screen, because Phase 1 runs on
- * fixture data and nobody should have to remember that.
- */
-function FixtureFooter({ collapsed }) {
-  const toast = useToast();
-  const [resetting, setResetting] = useState(false);
-
-  const reset = async () => {
-    setResetting(true);
-    try {
-      await admin.resetFixtures();
-      toast.success('Fixtures rebuilt', 'Reload the page to see the regenerated data.');
-    } finally {
-      setResetting(false);
-    }
-  };
-
-  if (LIVE.length === Object.keys(live).length) return null;
-
-  if (collapsed) {
-    return (
-      <div className="hidden shrink-0 border-t border-line-strong p-2 lg:block">
-        <Tooltip label="Phase 1 fixture data. Rebuild the fixtures." side="right">
-          <IconButton icon={RefreshCw} label="Rebuild fixtures" size="sm" onClick={reset} disabled={resetting} />
-        </Tooltip>
-      </div>
-    );
-  }
-
-  return (
-    <div className="shrink-0 space-y-2 border-t border-line-strong p-3">
-      <div className="flex items-center gap-2">
-        <StatusDot tone="warn" />
-        <p className="text-2xs font-bold uppercase tracking-micro text-ink-dim">
-          {LIVE.length ? 'Partly fixture data' : 'Phase 1, fixture data'}
-        </p>
-      </div>
-      <p className="text-2xs leading-relaxed text-ink-faint">
-        {LIVE.length ? `From the server: ${LIVE.join(', ')}.` : 'No back end is connected.'} Orbital
-        figures are computed locally from synthetic element sets.
-      </p>
-      <Button size="xs" variant="ghost" icon={RefreshCw} loading={resetting} onClick={reset} className="w-full">
-        Rebuild fixtures
-      </Button>
-    </div>
-  );
-}
 
 function TopBar({ onToggleSidebar, onOpenMobile, collapsed }) {
   const now = useClock(1000);

@@ -8,7 +8,7 @@ import { Badge, Button, Tag } from '../../components/ui/primitives.jsx';
 import { ConfirmDialog, Modal } from '../../components/ui/overlay.jsx';
 import { Banner, InlineNote, useToast } from '../../components/ui/feedback.jsx';
 import { useAction } from '../../hooks/useApi.js';
-import { auth, live } from '../../api/index.js';
+import { auth } from '../../api/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ROLES, ROLE_MATRIX } from '../../mock/people.js';
 import { dateShort } from '../../lib/format.js';
@@ -153,7 +153,7 @@ export default function Profile() {
           label="Two-factor"
           value={user.twoFactor ? 'Enabled' : 'Not enabled'}
           tone={user.twoFactor ? 'good' : 'warn'}
-          hint={live.auth ? 'Not available yet' : 'Managed by the back end in Phase 2'}
+          hint="Not available yet"
           icon={KeyRound}
         />
       </Grid>
@@ -178,7 +178,6 @@ export default function Profile() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={!live.auth}
               />
             </Field>
             {emailChanged && (
@@ -254,11 +253,7 @@ export default function Profile() {
             <PanelBody className="space-y-3">
               <Switch
                 checked={user.twoFactor}
-                onChange={() =>
-                  live.auth
-                    ? toast.info('Two-factor sign-in is not available yet')
-                    : toast.info('Two-factor is wired up in Phase 2', 'It needs the back end to issue and verify codes.')
-                }
+                onChange={() => toast.info('Two-factor sign-in is not available yet')}
                 label="Two-factor authentication"
                 description="An additional code at sign-in, issued by the server."
               />
@@ -266,9 +261,7 @@ export default function Profile() {
                 size="sm"
                 variant="outline"
                 icon={KeyRound}
-                onClick={() =>
-                  live.auth ? setPasswordOpen(true) : toast.info('Password change needs the back end')
-                }
+                onClick={() => setPasswordOpen(true)}
               >
                 Change password
               </Button>
@@ -335,7 +328,7 @@ export default function Profile() {
               ]}
             />
             <Banner tone="warn" title="Deleting your account cannot be undone" compact>
-              Your observer locations, plans, observation log and any workspaces you own are
+              Your observer locations, observation log and any workspaces you own are
               removed.
             </Banner>
           </PanelBody>
@@ -355,7 +348,7 @@ export default function Profile() {
         onConfirm={() => removeAccount.run()}
         loading={removeAccount.pending}
         title="Delete your account?"
-        body="Everything is removed: observer locations, plans, the observation log, and any workspaces you own. This cannot be undone."
+        body="Everything is removed: observer locations, the observation log, and any workspaces you own. This cannot be undone."
         confirmLabel="Delete everything"
       />
     </div>

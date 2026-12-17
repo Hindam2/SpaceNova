@@ -1,6 +1,6 @@
-/** The http version of src/api/launches.js. Switch it on with VITE_API_LAUNCHES=http. */
+/** The launch schedule. */
 
-import { queryString, request } from '../request.js';
+import { queryString, request } from './request.js';
 
 export default {
   list: (query = {}) => request('GET', `/launches${queryString(query)}`),

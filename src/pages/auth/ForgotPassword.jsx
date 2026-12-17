@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/primitives.jsx';
 import { Field, FormError, Input } from '../../components/ui/form.jsx';
 import { Banner } from '../../components/ui/feedback.jsx';
 import { useAction } from '../../hooks/useApi.js';
-import { auth, live } from '../../api/index.js';
+import { auth } from '../../api/index.js';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -33,13 +33,6 @@ export default function ForgotPassword() {
           which addresses have accounts would leak the account list.
         </Banner>
         <div className="flex flex-wrap gap-2">
-          {!live.auth && (
-            <Link to="/reset-password?token=demo-token">
-              <Button size="sm" variant="outline">
-                Open the reset form
-              </Button>
-            </Link>
-          )}
           <Link to="/login">
             <Button size="sm" variant="ghost">
               Back to sign in

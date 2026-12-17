@@ -91,12 +91,19 @@ async function saveUser(user) {
   }
 }
 
+const META = { sourceLabel: 'SpaceNova accounts' };
+
+/** Who is signed in, or null for a guest. */
+export async function currentUser(userId) {
+  return { data: userId ? await publicUser(userId) : null, meta: META };
+}
+
 /** Create an unverified Observer and mail the confirmation link. */
 export async function register({ name, email, password, timezone }) {
   const user = new User({ name, email, timezone, passwordHash: await hashPassword(password) });
   await saveUser(user);
   inBackground(mailLink(user, 'verify'));
-  return { user: toPublic(user), verificationRequired: true };
+  return { data: { user: toPublic(user), verificationRequired: true }, meta: META };
 }
 
 /* ------------------------------------------------------------ mailed links --- */
@@ -150,16 +157,19 @@ export async function verifyEmail(token) {
   await saveUser(user);
   // Whoever reads the old inbox must not be able to set a new password.
   if (newEmail) await cancelResetLinks(user.id);
+  return { data: { verified: true }, meta: META };
 }
 
 /** Mail a new confirmation link if the address belongs to an unverified account. The caller is not told. */
 export function resendVerification(email) {
   inBackground(mailLinkIfFound({ email, emailVerified: false }, 'verify'));
+  return { data: { sent: true }, meta: META };
 }
 
 /** Mail a reset link if the address belongs to an account. The caller is not told. */
 export function requestPasswordReset(email) {
   inBackground(mailLinkIfFound({ email }, 'reset'));
+  return { data: { sent: true }, meta: META };
 }
 
 /** Start a change of address: it takes effect once the link sent to the new address is opened. */
@@ -172,6 +182,7 @@ export async function requestEmailChange(user, newEmail) {
 export async function resetPassword({ token, password }) {
   const { user } = await spendLink(token, 'reset');
   await setPassword(user.id, password);
+  return { data: { reset: true }, meta: META };
 }
 
 /** Store a new password, end the other sessions and cancel the open reset links. */
@@ -216,7 +227,12 @@ export async function login({ email, password }, userAgent) {
     expiresAt: sessionEnd(),
     userAgent,
   });
-  return { user: toPublic(user), accessToken: newAccessToken(sessionId), refreshToken };
+  // `session` is for the route, which puts the tokens in cookies; it is never sent as data.
+  return {
+    data: toPublic(user),
+    meta: META,
+    session: { accessToken: newAccessToken(sessionId), refreshToken },
+  };
 }
 
 /** The account and session behind an access token, or null when there is none any more. */
@@ -234,7 +250,7 @@ export async function readAccessToken(token) {
 }
 
 /**
- * Swap a refresh token for new tokens, or return null when the session is over.
+ * Swap a refresh token for new tokens (in `session`), or return null when the session is over.
  * Each refresh token works once. An old one coming back means it was copied, so the session ends.
  */
 export async function refresh(refreshToken) {
@@ -270,7 +286,14 @@ export async function refresh(refreshToken) {
   if (!(await findActiveUser(session.userId))) return null;
 
   await User.updateOne({ _id: session.userId }, { lastSeenAt: now });
-  return { accessToken: newAccessToken(sessionId), refreshToken: rotated ? nextToken : undefined };
+  return {
+    data: { refreshed: true },
+    meta: META,
+    session: {
+      accessToken: newAccessToken(sessionId),
+      refreshToken: rotated ? nextToken : undefined,
+    },
+  };
 }
 
 /** End the session this refresh token belongs to. */
@@ -282,6 +305,7 @@ export async function logout(refreshToken) {
     { _id: sessionId, $or: [{ tokenHash }, { previousHash: tokenHash }] },
     { revokedAt: new Date() },
   );
+  return { data: true, meta: META };
 }
 
 /** End every session of an account, except the one given. */

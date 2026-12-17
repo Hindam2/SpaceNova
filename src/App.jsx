@@ -35,8 +35,6 @@ const ResetPassword = lazy(() => import('./pages/auth/ResetPassword.jsx'));
 /* Observer */
 const Dashboard = lazy(() => import('./pages/app/Dashboard.jsx'));
 const Tracker = lazy(() => import('./pages/app/Tracker.jsx'));
-const Planner = lazy(() => import('./pages/app/Planner.jsx'));
-const PlanDetail = lazy(() => import('./pages/app/PlanDetail.jsx'));
 const PassDetail = lazy(() => import('./pages/app/PassDetail.jsx'));
 const Locations = lazy(() => import('./pages/app/Locations.jsx'));
 const ObservationLog = lazy(() => import('./pages/app/ObservationLog.jsx'));
@@ -49,8 +47,6 @@ const ProjectDetail = lazy(() => import('./pages/research/ProjectDetail.jsx'));
 const DatasetDetail = lazy(() => import('./pages/research/DatasetDetail.jsx'));
 
 /* Engineering */
-const ElementSets = lazy(() => import('./pages/engineering/ElementSets.jsx'));
-const DecayWatch = lazy(() => import('./pages/engineering/DecayWatch.jsx'));
 const Stations = lazy(() => import('./pages/engineering/Stations.jsx'));
 const StationDetail = lazy(() => import('./pages/engineering/StationDetail.jsx'));
 const VehicleBuilder = lazy(() => import('./pages/engineering/VehicleBuilder.jsx'));
@@ -104,8 +100,6 @@ export default function App() {
                   <Route element={<RequireCapability capability="observe" />}>
                     <Route index element={<Dashboard />} />
                     <Route path="tracker" element={<Tracker />} />
-                    <Route path="planner" element={<Planner />} />
-                    <Route path="planner/:planId" element={<PlanDetail />} />
                     <Route path="pass/:objectId" element={<PassDetail />} />
                     <Route path="locations" element={<Locations />} />
                     <Route path="log" element={<ObservationLog />} />
@@ -129,10 +123,7 @@ export default function App() {
                     path="engineering"
                     element={<RequireCapability capability="engineering" roleNeeded="engineer" />}
                   >
-                    <Route index element={<Navigate to="element-sets" replace />} />
-                    <Route path="element-sets" element={<ElementSets />} />
-                    <Route path="element-sets/:objectId" element={<ElementSets />} />
-                    <Route path="decay" element={<DecayWatch />} />
+                    <Route index element={<Navigate to="stations" replace />} />
                     <Route path="stations" element={<Stations />} />
                     <Route path="stations/:stationId" element={<StationDetail />} />
                     <Route path="vehicles" element={<VehicleBuilder />} />

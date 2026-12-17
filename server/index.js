@@ -1,9 +1,9 @@
-import { createApp } from './app.js';
+import { getApp } from './app.js';
 import { config } from './lib/config.js';
 import { connectDb } from './lib/db.js';
 import { startScheduler } from './modules/ingest/scheduler.js';
 
-const app = await createApp();
+const app = await getApp();
 await connectDb(config.mongoUrl);
 if (config.ingest) startScheduler();
 

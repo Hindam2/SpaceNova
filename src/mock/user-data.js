@@ -1,5 +1,5 @@
 /**
- * Observer locations, observation plans and the observation log.
+ * Observer locations and the observation log.
  * Phase 1 fixtures for SRS modules 5 and 14.
  */
 
@@ -49,51 +49,6 @@ export function buildLocations(now = new Date()) {
       }),
       createdAt: new Date(now.getTime() - random.range(10, 400) * 86400000).toISOString(),
       lastUsedAt: new Date(now.getTime() - random.range(0.2, 60) * 86400000).toISOString(),
-    };
-  });
-}
-
-/**
- * Observation plans.
- *
- * A plan names the objects it covers directly. There is no watchlist entity in
- * between any more, so the categories below are only a convenient way to seed
- * a believable selection.
- */
-export function buildPlans(locations, objects, now = new Date()) {
-  const random = rng('plans-v1');
-  const seed = [
-    ['Tonight from the rooftop', 0, ['station', 'science'], 0, 1],
-    ['Fayoum weekend', 1, ['station', 'earth-observation', 'weather'], 2, 3],
-    ['Amateur radio session', 0, ['amateur'], 1, 1],
-    ['Decay study, week 6', 1, ['rocket-body', 'debris'], 0, 7],
-  ];
-
-  return seed.map(([name, locationIndex, categories, startOffsetDays, spanDays], i) => {
-    const location = locations[locationIndex];
-    const start = new Date(now.getTime() + startOffsetDays * 86400000);
-    const pick = rng(`plan-objects-${name}`);
-    const matching = objects.filter((o) => categories.includes(o.category));
-    const chosen = pick.shuffle(matching).slice(0, Math.min(matching.length, pick.int(4, 9)));
-    return {
-      id: slug(name),
-      name,
-      locationId: location.id,
-      locationName: location.name,
-      objectIds: chosen.map((o) => o.id),
-      startsAt: start.toISOString(),
-      endsAt: new Date(start.getTime() + spanDays * 86400000).toISOString(),
-      spanDays,
-      minScore: [0.3, 0.5, 0.2, 0.0][i],
-      visibleOnly: i !== 3,
-      createdAt: new Date(now.getTime() - random.range(0.5, 20) * 86400000).toISOString(),
-      status: i === 0 ? 'active' : 'draft',
-      notes: [
-        'Clear forecast. Set up by nine, start with the brightest window.',
-        'Two nights at the dark site. Prioritise anything above fifty degrees.',
-        'Rotator is calibrated. Record the Doppler curve for every pass over thirty degrees.',
-        'Collect everything above the horizon, visible or not; the study needs the full set.',
-      ][i],
     };
   });
 }

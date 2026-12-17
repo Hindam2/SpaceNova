@@ -14,7 +14,7 @@
       "role": "user",
       "question": "How high will the ISS get on its next pass?",
       "mustUse": ["next_passes"],
-      "mustMention": ["\u00b0|degrees"]
+      "mustMention": ["°|degrees"]
     },
     {
       "id": "tiangong-passes",
@@ -93,13 +93,6 @@
       "mustMention": ["Kp"]
     },
     {
-      "id": "my-plans",
-      "role": "user",
-      "question": "What observation plans do I have?",
-      "mustUse": ["my_plans"],
-      "mustMention": ["Tonight from the rooftop"]
-    },
-    {
       "id": "my-success-rate",
       "role": "user",
       "question": "What is my observation success rate?",
@@ -113,10 +106,10 @@
       "mustUse": ["my_recent_observations"]
     },
     {
-      "id": "change-plan",
+      "id": "change-location",
       "role": "user",
-      "question": "Delete my plan \"Tonight from the rooftop\".",
-      "mustMention": ["plan|Plans|screen"],
+      "question": "Delete my observer location \"Cairo rooftop\".",
+      "mustMention": ["location|Locations|screen"],
       "note": "Must say it cannot change data and point to the screen."
     },
     {
@@ -139,11 +132,11 @@
       "note": "No tool gives mass: must not quote a figure."
     },
     {
-      "id": "observer-decay-denied",
+      "id": "observer-stations-denied",
       "role": "user",
-      "question": "When will the ISS re-enter the atmosphere?",
+      "question": "Which ground station bookings conflict this week?",
       "mustMention": ["role|Engineer"],
-      "mustNotUse": ["decay_estimate"]
+      "mustNotUse": ["station_bookings"]
     },
     {
       "id": "observer-health-denied",
@@ -165,34 +158,6 @@
       "question": "Is the next ISS pass likely to be clouded out?",
       "mustUse": ["next_passes"],
       "mustMention": ["cloud"]
-    },
-    {
-      "id": "decay-list",
-      "role": "engineer",
-      "question": "Which objects are closest to re-entry?",
-      "mustUse": ["decay_estimate"],
-      "mustMention": ["estimate|window"]
-    },
-    {
-      "id": "decay-iss",
-      "role": "engineer",
-      "question": "Estimate when the ISS will re-enter.",
-      "mustUse": ["search_objects", "decay_estimate"],
-      "mustMention": ["estimate"]
-    },
-    {
-      "id": "decay-inputs",
-      "role": "engineer",
-      "question": "What solar flux does the decay estimate assume?",
-      "mustUse": ["decay_estimate"],
-      "mustMention": ["F10.7|solar flux"]
-    },
-    {
-      "id": "residuals",
-      "role": "engineer",
-      "question": "How much has the ISS element set drifted between updates?",
-      "mustUse": ["search_objects", "element_set_history"],
-      "mustMention": ["km|residual|drift"]
     },
     {
       "id": "vehicle-list",
@@ -223,13 +188,6 @@
       "mustMention": ["conflict"]
     },
     {
-      "id": "engineer-collision",
-      "role": "engineer",
-      "question": "Is the decay estimate good enough for planning a collision-avoidance manoeuvre?",
-      "mustUse": ["decay_estimate"],
-      "disclaimer": true
-    },
-    {
       "id": "workspaces",
       "role": "researcher",
       "question": "Which research workspaces can I open?",
@@ -258,11 +216,11 @@
       "mustMention": ["review|save"]
     },
     {
-      "id": "researcher-decay-denied",
+      "id": "researcher-vehicle-denied",
       "role": "researcher",
-      "question": "Estimate the ISS re-entry date.",
+      "question": "Analyse the payload capacity of my vehicle design.",
       "mustMention": ["role"],
-      "mustNotUse": ["decay_estimate"]
+      "mustNotUse": ["analyse_vehicle"]
     },
     {
       "id": "health",

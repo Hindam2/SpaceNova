@@ -34,7 +34,7 @@ const notFound = () =>
 
 /**
  * What every catalog read goes by. Once a provider has delivered element sets, the objects that
- * none delivered are left out of lists, but they can still be opened, because plans and
+ * none delivered are left out of lists, but they can still be opened, because
  * observations refer to them.
  */
 async function state(now) {
@@ -134,7 +134,7 @@ export async function listObjects(query, now = new Date()) {
 }
 
 /**
- * One object. The person's own plans and observations of it come from their routes, so a public
+ * One object. The person's own observations of it come from their routes, so a public
  * page never shows anybody else's.
  */
 export async function getObject(id, now = new Date()) {

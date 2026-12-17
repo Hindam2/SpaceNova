@@ -265,7 +265,7 @@ export default function AdminSettings() {
           <PanelFooter>
             <InlineNote>
               Raising the illumination weight pushes bright evening passes up the ranking. Raising
-              the freshness weight makes the planner distrust stale element sets more sharply.
+              the freshness weight makes pass ranking distrust stale element sets more sharply.
             </InlineNote>
           </PanelFooter>
         </Panel>

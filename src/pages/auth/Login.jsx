@@ -6,7 +6,7 @@ import { Field, FormError, Input } from '../../components/ui/form.jsx';
 import { Banner } from '../../components/ui/feedback.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAction } from '../../hooks/useApi.js';
-import { DEMO_ACCOUNTS, demoSignIn, live } from '../../api/index.js';
+import { DEMO_ACCOUNTS, demoSignIn } from '../../api/index.js';
 import { ROLES } from '../../mock/people.js';
 
 export default function Login() {
@@ -35,7 +35,7 @@ export default function Login() {
       <header className="space-y-1.5">
         <h1 className="text-2xl leading-[1.1] text-ink">Sign in</h1>
         <p className="text-sm text-ink-dim">
-          Pick up your observer locations and plans where you left them.
+          Pick up your observer locations and log where you left them.
         </p>
       </header>
 
@@ -99,9 +99,7 @@ export default function Login() {
       {demoSignIn && (
         <div className="space-y-3 border-t border-line pt-5">
           <Banner tone="info" title="Reviewing this build" compact>
-            {live.auth
-              ? 'These buttons sign in to the seeded accounts. They exist only on a development server.'
-              : 'No back end is connected, so any password of eight characters is accepted for a seeded address. Use a button below to enter as a particular role.'}
+            These buttons sign in to the seeded accounts. They exist only on a development server.
           </Banner>
           {demo.error && <FormError error={demo.error} />}
           <div className="grid grid-cols-2 gap-2">

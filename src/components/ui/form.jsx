@@ -182,48 +182,6 @@ export function Switch({ checked, onChange, label, description, disabled, classN
   );
 }
 
-export function RadioGroup({ options, value, onChange, name, className, columns = 1 }) {
-  return (
-    <div className={cn('grid grid-cols-1 gap-2', columns === 2 && 'sm:grid-cols-2', className)} role="radiogroup">
-      {options.map((option) => {
-        const active = value === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            name={name}
-            aria-checked={active}
-            onClick={() => onChange?.(option.value)}
-            className={cn(
-              'flex items-start gap-2.5 rounded-card border p-3 text-left transition-colors',
-              active ? 'border-ink bg-primary-soft' : 'border-line-strong hover:border-ink-faint',
-            )}
-          >
-            <span
-              className={cn(
-                'mt-0.5 inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border',
-                active ? 'border-ink' : 'border-line-strong',
-              )}
-              aria-hidden
-            >
-              {active && <span className="h-1.5 w-1.5 rounded-full bg-ink" />}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold text-ink">{option.label}</span>
-              {option.description && (
-                <span className="mt-0.5 block text-2xs leading-relaxed text-ink-faint">
-                  {option.description}
-                </span>
-              )}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export function SearchInput({ value, onChange, placeholder = 'Search', className, autoFocus, onSubmit }) {
   return (
     <form
@@ -282,27 +240,6 @@ export function Slider({ value, min, max, step = 1, onChange, label, display, cl
         onChange={(e) => onChange?.(Number(e.target.value))}
       />
     </div>
-  );
-}
-
-/** Groups related fields with a caption, used on the settings screens. */
-export function Fieldset({ legend, description, className, children, columns = 1 }) {
-  return (
-    <fieldset className={cn('space-y-3', className)}>
-      {legend && (
-        <div>
-          <legend className="text-xs font-semibold uppercase tracking-micro text-ink-faint">
-            {legend}
-          </legend>
-          {description && (
-            <p className="mt-1.5 max-w-2xl text-2xs leading-relaxed text-ink-faint">{description}</p>
-          )}
-        </div>
-      )}
-      <div className={cn('grid grid-cols-1 gap-3', columns === 2 && 'sm:grid-cols-2', columns === 3 && 'sm:grid-cols-3')}>
-        {children}
-      </div>
-    </fieldset>
   );
 }
 

@@ -3,34 +3,29 @@ import {
   shapeAnalysis,
   shapeDataset,
   shapeExplanation,
-  shapeHistory,
   shapeLaunch,
   shapeObject,
   shapeObservation,
-  shapePlan,
   shapePrediction,
   shapeSearchRow,
 } from '../../../ai/assistant/shape.js';
 import { vehicleGeometry } from '../../../src/engine/vehicle-geometry.js';
 import { ApiError } from '../../lib/errors.js';
 import { dataSources } from '../admin-data/service.js';
-import { elementSetHistory, getObject, suggest } from '../catalog/service.js';
-import { decay } from '../engineering/service.js';
+import { getObject, suggest } from '../catalog/service.js';
 import { nextLaunches } from '../launches/service.js';
 import { listLog } from '../observations/service.js';
-import { listPlans } from '../plans/service.js';
 import { summary } from '../space-weather/service.js';
 import { getStation, listStations } from '../stations/service.js';
 import { getDesign, listDesigns } from '../vehicles/service.js';
 import { getDataset, getProject, getWorkspace, listWorkspaces } from '../workspaces/service.js';
 
 /*
- * The tools over the server's own services: the same methods as ai/assistant/adapters/fixture.js,
- * reading the live data with the signed-in person's permissions. Every call here only reads: it
+ * The tools over the server's own services, reading the live data with the signed-in person's permissions. Every call here only reads: it
  * uses the list and get functions of each module, never one that saves.
  *
- * Plans, observations, stations, vehicle designs and workspaces are P3's modules. Their own
- * functions apply their own rules: a person sees only their plans, log and designs, and only the
+ * Observations, stations, vehicle designs and workspaces are P3's modules. Their own
+ * functions apply their own rules: a person sees only their log and designs, and only the
  * workspaces they own or were invited to.
  */
 
@@ -60,6 +55,10 @@ const userMeta = (label, now) => ({
   retrievedAt: now.toISOString(),
 });
 
+/**
+ * Adapter: turns the server's services into the assistant's tools, one method per tool name in
+ * agent.js, each returning the compact shapes of shape.js.
+ */
 export const serverAdapter = {
   async search_objects({ query }) {
     const found = await suggest({ q: query, limit: 10 });
@@ -103,16 +102,8 @@ export const serverAdapter = {
     return summary(now);
   },
 
-  async my_plans(input, { user, now }) {
-    const plans = await listPlans(user.id);
-    return {
-      data: plans.slice(0, 25).map(shapePlan),
-      meta: userMeta('Your observation plans', now),
-    };
-  },
-
   async my_recent_observations({ limit = 10 }, { user, now }) {
-    const log = await listLog(user.id, {
+    const { data: log } = await listLog(user.id, {
       outcome: [],
       sort: 'observedAt',
       direction: 'desc',
@@ -125,32 +116,14 @@ export const serverAdapter = {
     };
   },
 
-  async element_set_history({ objectId }, { now }) {
-    const found = await elementSetHistory(objectId, now);
-    return keep(found, shapeHistory(found.data));
-  },
-
-  async decay_estimate({ objectId }, { now }) {
-    const found = await decay(
-      { q: '', status: [], sort: 'perigeeKm', direction: 'asc', page: 1, pageSize: 100 },
-      now,
-    );
-    const rows = objectId
-      ? found.data.rows.filter((row) => row.id === objectId || row.objectId === objectId)
-      : found.data.rows.slice(0, 15);
-    return keep(found, {
-      activity: found.data.activity,
-      disclaimer: found.data.disclaimer,
-      total: found.data.total,
-      estimates: rows,
-    });
-  },
-
   async analyse_vehicle({ designId }, { user, now }) {
     if (!designId) {
-      return { data: await listDesigns(user.id), meta: userMeta('Your vehicle designs', now) };
+      return {
+        data: (await listDesigns(user.id)).data,
+        meta: userMeta('Your vehicle designs', now),
+      };
     }
-    const { design, parts, analysis } = await getDesign(user.id, designId);
+    const { design, parts, analysis } = (await getDesign(user.id, designId)).data;
     return {
       data: shapeAnalysis(design, analysis, vehicleGeometry(parts).stability),
       meta: {
@@ -164,21 +137,23 @@ export const serverAdapter = {
 
   async station_bookings({ stationId }, { now }) {
     const meta = userMeta('Ground station register', now);
-    if (!stationId) return { data: await listStations(), meta };
-    return { data: await getStation(stationId), meta };
+    const found = stationId ? await getStation(stationId) : await listStations();
+    return { data: found.data, meta };
   },
 
   async describe_dataset({ workspaceId, projectId, datasetId, rows = 10 }, { user, now }) {
     const meta = userMeta('Your research workspaces', now);
-    if (!workspaceId) return { data: await listWorkspaces(user.id), meta };
-    if (!projectId) return { data: await getWorkspace(user.id, workspaceId), meta };
-    if (!datasetId) return { data: await getProject(user.id, workspaceId, projectId), meta };
-    const found = await getDataset(user.id, workspaceId, projectId, datasetId);
+    if (!workspaceId) return { data: (await listWorkspaces(user.id)).data, meta };
+    if (!projectId) return { data: (await getWorkspace(user.id, workspaceId)).data, meta };
+    if (!datasetId) {
+      return { data: (await getProject(user.id, workspaceId, projectId)).data, meta };
+    }
+    const { data: found } = await getDataset(user.id, workspaceId, projectId, datasetId);
     return { data: shapeDataset(found, rows), meta: { ...meta, sourceLabel: 'Frozen dataset' } };
   },
 
   async draft_citation({ workspaceId, projectId, datasetId }, { user, now }) {
-    const found = await getDataset(user.id, workspaceId, projectId, datasetId);
+    const { data: found } = await getDataset(user.id, workspaceId, projectId, datasetId);
     return {
       data: { dataset: found.dataset.name, citation: found.citation },
       meta: userMeta('Frozen dataset', now),

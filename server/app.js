@@ -9,8 +9,17 @@ import { errorHandler, notFound } from './lib/errors.js';
 
 const MODULES = new URL('./modules/', import.meta.url);
 
-/** Build the API. Every folder in server/modules with a routes.js is mounted at /api. */
-export async function createApp() {
+/**
+ * Singleton: the one Express app of this process, built the first time it is asked for. Every
+ * folder in server/modules with a routes.js is mounted at /api.
+ */
+let theApp;
+export function getApp() {
+  theApp ??= buildApp();
+  return theApp;
+}
+
+async function buildApp() {
   const app = express();
 
   if (config.production) {

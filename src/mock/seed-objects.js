@@ -107,19 +107,3 @@ export const CATEGORY_LABELS = {
   'rocket-body': 'Rocket body',
   debris: 'Debris',
 };
-
-export const COUNTRY_LABELS = [
-  'International',
-  'United States',
-  'Europe',
-  'China',
-  'Russia',
-  'United Kingdom',
-  'France',
-  'Italy',
-  'Luxembourg',
-  'Egypt',
-  'Saudi Arabia',
-  'Philippines',
-  'Ukraine',
-];

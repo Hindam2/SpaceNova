@@ -17,7 +17,7 @@ const featuresOf = (p) => ({
 
 /**
  * The model's chance of seeing each visible pass (AI 1), by pass id. Only visible passes are
- * asked about: the model learned from passes the planner called visible. When the model cannot
+ * asked about: the model learned from passes the engine called visible. When the model cannot
  * answer, the map is empty and the screens show nothing.
  */
 export function useSuccessChance(passes, locationId) {

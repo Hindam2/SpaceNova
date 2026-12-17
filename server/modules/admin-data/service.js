@@ -65,6 +65,8 @@ export function toRow(source, settings, now = new Date()) {
   };
 }
 
+const META = { source: 'datasources', sourceLabel: 'Ingestion health' };
+
 /** Every source with its health, in the shape of admin.dataSources() in src/api/admin.js. */
 export async function dataSources(now = new Date()) {
   const settings = await getSettings();
@@ -72,7 +74,7 @@ export async function dataSources(now = new Date()) {
     .sort((a, b) => ORDER.indexOf(a._id) - ORDER.indexOf(b._id))
     .map((source) => toRow(source, settings, now));
   const count = (test) => sources.filter(test).length;
-  return {
+  const data = {
     sources,
     health: HEALTH,
     degradedModeRules: DEGRADED_MODE_RULES,
@@ -84,6 +86,7 @@ export async function dataSources(now = new Date()) {
       servingFromCache: count((source) => source.servingFromCache),
     },
   };
+  return { data, meta: META };
 }
 
 /* ------------------------------------------------- actions on a source --- */
@@ -96,7 +99,7 @@ async function findSource(id) {
 
 async function sourceRow(id) {
   const [settings, source] = await Promise.all([getSettings(), findSource(id)]);
-  return toRow(source, settings);
+  return { data: toRow(source, settings), meta: META };
 }
 
 /** Switch a source on or off. One that is off is never asked, and what it stored grows older. */
@@ -217,5 +220,8 @@ export async function updateObject(actorId, id, patch) {
     await writeAudit({ actorId, action: 'catalog.edit', targetRef: id, detail });
   }
   const { _id, ...record } = object.toObject();
-  return { id: _id, ...record };
+  return {
+    data: { id: _id, ...record },
+    meta: { source: 'spaceobjects', sourceLabel: 'Catalogue administration' },
+  };
 }

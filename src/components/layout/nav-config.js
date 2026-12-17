@@ -1,7 +1,7 @@
 import {
-  Antenna, Blocks, CalendarRange, ClipboardList, Database, FlaskConical, Gauge,
-  Globe2, History, LayoutDashboard, MapPin, Radar, Rocket, Satellite,
-  ScrollText, TrendingDown, UserCog, Users,
+  Antenna, Blocks, ClipboardList, Database, FlaskConical, Gauge,
+  Globe2, LayoutDashboard, MapPin, Radar, Rocket, Satellite,
+  ScrollText, UserCog, Users,
 } from 'lucide-react';
 
 /**
@@ -13,9 +13,8 @@ import {
  *
  * One screen per job. Where two screens used to show the same data from
  * slightly different angles, the weaker one was removed rather than folded in:
- * the look-up view duplicated the tracker's look angles, watchlists only
- * existed to feed plans, and the exports and preferences screens each held a
- * handful of controls that belong next to the thing they affect.
+ * the look-up view duplicated the tracker's look angles, and the exports and
+ * preferences screens each held a handful of controls that belong next to the thing they affect.
  */
 export const NAV_GROUPS = [
   {
@@ -30,7 +29,6 @@ export const NAV_GROUPS = [
     capability: 'observe',
     items: [
       { to: '/app/tracker', label: 'Live tracker', icon: Radar },
-      { to: '/app/planner', label: 'Observation planner', icon: CalendarRange },
       { to: '/app/locations', label: 'Observer locations', icon: MapPin },
       { to: '/app/log', label: 'Observation log', icon: ClipboardList },
     ],
@@ -55,8 +53,6 @@ export const NAV_GROUPS = [
     label: 'Engineering',
     capability: 'engineering',
     items: [
-      { to: '/app/engineering/element-sets', label: 'Element sets', icon: History },
-      { to: '/app/engineering/decay', label: 'Decay watch', icon: TrendingDown },
       { to: '/app/engineering/stations', label: 'Ground stations', icon: Antenna },
       { to: '/app/engineering/vehicles', label: 'Vehicle builder', icon: Blocks },
     ],

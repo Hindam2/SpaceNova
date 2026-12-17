@@ -1,9 +1,6 @@
-/**
- * The http version of the accounts, settings and audit part of src/api/admin.js.
- * Switch it on with VITE_API_ADMIN=http. The data sources and the catalogue belong in admin-data.js.
- */
+/** Accounts, settings and the audit log (Administrator). Data sources and the catalogue are in admin-data.js. */
 
-import { queryString, request } from '../request.js';
+import { queryString, request } from './request.js';
 
 export default {
   users: (query = {}) => request('GET', `/admin/users${queryString(query)}`),

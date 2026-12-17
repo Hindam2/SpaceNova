@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { answerQuestion, repairHistory } from '../../../ai/assistant/loop.js';
-import { costOf, modelFromEnv } from '../../../ai/assistant/model.js';
+import { costOf, getModel } from '../../../ai/assistant/model.js';
 import { ApiError } from '../../lib/errors.js';
-import { onUserDeleted } from '../../lib/events.js';
 import { serverAdapter } from './adapter.js';
 import { Conversation, Usage } from './schema.js';
 
@@ -29,7 +28,7 @@ let adapter = serverAdapter;
  */
 async function currentModel() {
   if (model === undefined) {
-    const chosen = await modelFromEnv();
+    const chosen = await getModel();
     model = chosen.model;
     if (!model) missing = `The assistant is not set up on this server. ${chosen.reason}`;
     else console.info(`[assistant] answering with ${model.provider} ${model.name}`);
@@ -242,8 +241,8 @@ export async function answer(user, { doc, llm, tokensLeft }, question, onEvent, 
   return turn;
 }
 
-// A deleted account takes its conversations and its usage log with it.
-onUserDeleted(async (userId) => {
+/** Delete this person's records in this module. Account deletion calls it (profile/service.js). */
+export async function deleteUserData(userId) {
   await Conversation.deleteMany({ userId });
   await Usage.deleteMany({ userId });
-});
+}

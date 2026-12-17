@@ -1,6 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
 import mongoose from 'mongoose';
-import { DEFAULTS } from '../../src/engine/defaults.js';
 import { db } from '../../src/mock/db.js';
 
 const MODULES = new URL('../modules/', import.meta.url);
@@ -118,20 +117,6 @@ const STARTER = {
       ...site,
       altitude: altitudeM,
       location: point({ longitude, latitude }),
-    })),
-
-  plans: ({ plans }) =>
-    plans.map(({ id, locationName, minScore, visibleOnly, ...plan }) => ({
-      _id: id,
-      userId: OBSERVER,
-      ...plan,
-      thresholds: {
-        minElevationDeg: DEFAULTS.minElevationDeg,
-        twilightThresholdDeg: DEFAULTS.twilightThresholdDeg,
-        propagationHorizonDays: DEFAULTS.propagationHorizonDays,
-        minScore,
-        visibleOnly,
-      },
     })),
 
   observations: ({ observations }) =>

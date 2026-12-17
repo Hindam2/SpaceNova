@@ -62,10 +62,17 @@ export function chooseProvider(env = process.env) {
 }
 
 /**
- * The model the settings describe, or { model: null, reason } saying what is missing, in words
- * for the person setting up the server.
+ * Singleton: the one model this process answers with, made from the settings the first time it
+ * is asked for and reused after that. { model, reason }: `model` is null and `reason` says what is
+ * missing, in words for the person setting up the server, when no provider is set up.
  */
-export async function modelFromEnv(env = process.env, { effort = EFFORT } = {}) {
+let chosenModel;
+export function getModel(env = process.env, options = {}) {
+  chosenModel ??= modelFromSettings(env, options);
+  return chosenModel;
+}
+
+async function modelFromSettings(env, { effort = EFFORT } = {}) {
   const named = env.ASSISTANT_PROVIDER?.trim();
   const provider = chooseProvider(env);
   if (!provider) {
@@ -92,13 +99,13 @@ export async function modelFromEnv(env = process.env, { effort = EFFORT } = {}) 
     };
   }
   if (provider === 'claude') {
-    return { model: await claudeModel({ apiKey, model, effort, price }) };
+    return { model: await claudeAdapter({ apiKey, model, effort, price }) };
   }
   if (!baseUrl) {
     return { model: null, reason: 'Set ASSISTANT_BASE_URL to the server address.' };
   }
   return {
-    model: openAICompatibleModel({
+    model: openAIAdapter({
       provider,
       label: preset.label,
       apiKey,
@@ -141,8 +148,11 @@ export function forClaude(messages) {
   );
 }
 
-/** Claude through @anthropic-ai/sdk. The key is read on the server only. */
-export async function claudeModel({
+/**
+ * Adapter: Claude through @anthropic-ai/sdk, behind the same interface as every other model.
+ * The key is read on the server only.
+ */
+export async function claudeAdapter({
   apiKey = process.env.ANTHROPIC_API_KEY,
   model = MODEL,
   effort = EFFORT,
@@ -323,8 +333,11 @@ function modelError(message, status) {
   return error;
 }
 
-/** Any server that speaks the OpenAI Chat Completions API, with streaming and tools. */
-export function openAICompatibleModel({
+/**
+ * Adapter: any server that speaks the OpenAI Chat Completions API (Gemini, OpenAI, Groq…), with
+ * streaming and tools, behind the same interface as Claude.
+ */
+export function openAIAdapter({
   provider = 'custom',
   label = 'OpenAI-compatible server',
   apiKey = '',

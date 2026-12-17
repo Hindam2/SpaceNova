@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { db } from '../../src/mock/db.js';
 import { FEATURES, passFeatures } from '../../src/engine/pass-features.js';
-import { predictPasses } from '../../src/engine/planner.js';
+import { predictPasses } from '../../src/engine/prediction.js';
 import { scorePass } from '../../src/engine/score.js';
 import { realRows } from './real-log.mjs';
 

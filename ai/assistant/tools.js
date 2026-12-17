@@ -8,9 +8,8 @@ import { TOOLS, TOOLS_BY_NAME } from './agent.js';
  * { data, meta }. This file keeps the data the model needs and always adds where it came from
  * and how old it is (plan task 7: "Each tool returns the envelope's source and age").
  *
- * Two adapters implement the same methods:
- *   ai/assistant/adapters/fixture.js     the src/api fixture modules (works with no backend)
- *   server/modules/assistant/adapter.js  the server's own services (the live data)
+ * The adapter that implements the tools is server/modules/assistant/adapter.js, over the server's
+ * own services.
  */
 
 /** A tool result is cut to this many characters, so one answer cannot eat the budget. */

@@ -1,5 +1,5 @@
 import { ApiError } from '../../lib/errors.js';
-import { emitUserDeleted } from '../../lib/events.js';
+import { deleteUserData as assistantData } from '../assistant/service.js';
 import { User } from '../auth/schema.js';
 import {
   passwordMatches,
@@ -8,6 +8,23 @@ import {
   setPassword,
   toPublic,
 } from '../auth/service.js';
+import { deleteUserData as locationData } from '../locations/service.js';
+import { deleteUserData as observationData } from '../observations/service.js';
+import { deleteUserData as stationData } from '../stations/service.js';
+import { deleteUserData as vehicleData } from '../vehicles/service.js';
+import { deleteUserData as workspaceData } from '../workspaces/service.js';
+
+/** Every module that keeps a person's records. Add a module here when it starts keeping some. */
+const PERSONAL_DATA = [
+  assistantData,
+  locationData,
+  observationData,
+  stationData,
+  vehicleData,
+  workspaceData,
+];
+
+const META = { sourceLabel: 'Your profile' };
 
 async function confirmPassword(user, password) {
   if (await passwordMatches(user, password ?? '')) return;
@@ -27,13 +44,14 @@ export async function updateProfile(userId, { email, currentPassword, ...details
   }
   user.set(details);
   await user.save();
-  return toPublic(user);
+  return { data: toPublic(user), meta: META };
 }
 
 /** Change the password and sign out the account's other sessions. */
 export async function changePassword(userId, { currentPassword, password }, sessionId) {
   await confirmPassword(await User.findById(userId), currentPassword);
   await setPassword(userId, password, sessionId);
+  return { data: { changed: true }, meta: META };
 }
 
 /**
@@ -47,6 +65,7 @@ export async function deleteAccount({ id, role }) {
       code: 'last_admin',
     });
   }
-  await emitUserDeleted(id);
+  for (const deleteData of PERSONAL_DATA) await deleteData(id);
   await removeAccount(id);
+  return { data: { deleted: true }, meta: META };
 }

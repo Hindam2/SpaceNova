@@ -394,7 +394,7 @@ export default function Locations() {
             </div>
             <InlineNote>
               A pass is rejected when its maximum elevation falls below the mask on the bearing of
-              closest approach. Measuring this honestly is the difference between a plan that works
+              closest approach. Measuring this honestly is the difference between a prediction that works
               and one that sends you outside to look at a wall.
             </InlineNote>
           </div>
@@ -407,7 +407,7 @@ export default function Locations() {
         onConfirm={() => remove.run(deleting.id)}
         loading={remove.pending}
         title={`Remove ${deleting?.name}?`}
-        body="Plans and log entries that reference this site keep their recorded coordinates, but you will not be able to run new scans from it."
+        body="Log entries that reference this site keep their recorded coordinates, but you will not be able to run new scans from it."
         confirmLabel="Remove location"
       />
     </div>

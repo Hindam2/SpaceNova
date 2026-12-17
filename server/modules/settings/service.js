@@ -3,6 +3,13 @@ import { getSettings, Setting } from '../../lib/settings.js';
 import { check } from '../../lib/validate.js';
 import { settingsSchema } from './schema.js';
 
+const META = { source: 'settings', sourceLabel: 'Global thresholds' };
+
+/** The thresholds in force. */
+export async function readSettings() {
+  return { data: await getSettings(), meta: META };
+}
+
 const isGroup = (value) => typeof value === 'object' && value !== null;
 
 /** { turnaroundMinutes: 2, freshness: { freshHours: 24 } } as [['turnaroundMinutes', 2], ['freshness.freshHours', 24]]. */
@@ -25,7 +32,7 @@ export async function updateSettings(actorId, patch) {
 
   const before = new Map(flatten(current));
   const changes = flatten(next).filter(([key, value]) => before.get(key) !== value);
-  if (!changes.length) return next;
+  if (!changes.length) return { data: next, meta: META };
 
   const updatedAt = new Date();
   const changedKeys = new Set(changes.map(([key]) => key.split('.')[0]));
@@ -44,5 +51,5 @@ export async function updateSettings(actorId, patch) {
     targetRef: changes[0][0],
     detail: `Changed ${changes.map(([key, value]) => `${key}: ${before.get(key)} to ${value}`).join('; ')}.`,
   });
-  return next;
+  return { data: next, meta: META };
 }

@@ -411,7 +411,7 @@ export default function ObservationLog() {
                 ))}
               </Select>
             </Field>
-            <Field label="Predicted maximum elevation" htmlFor="obsPred" hint="Degrees, from the plan.">
+            <Field label="Predicted maximum elevation" htmlFor="obsPred" hint="Degrees, from the pass prediction.">
               <Input
                 id="obsPred"
                 type="number"

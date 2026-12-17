@@ -1,6 +1,6 @@
-/** The http version of src/api/events.js. Switch it on with VITE_API_EVENTS=http. */
+/** Sky conditions (Sun and Moon) at an observer location. */
 
-import { queryString, request } from '../request.js';
+import { queryString, request } from './request.js';
 
 export default {
   /** The server needs only the place, so the location's own record never leaves the browser. */

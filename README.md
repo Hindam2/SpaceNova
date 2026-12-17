@@ -1,16 +1,14 @@
 # SpaceNova
 
-Satellite tracking, observation planning, launch records, private research
+Satellite tracking, pass prediction, launch records, private research
 workspaces and launch vehicle design, in one React application.
 
-The front end is complete. The back end in `server/` grows one area at a time:
-accounts, profile, the administration of accounts and settings, and the audit log
-are there. Every screen reads its data through `src/api/*`, which serves in-memory
-fixtures until a module is switched to the server. No screen changes when it is.
+A React front end and an Express and MongoDB server. Every screen reads its data from the
+server through `src/api/*`; the demo data in `src/mock` fills the database (`npm run seed`).
 
 The orbital figures are **not** fixtures. Positions, ground tracks, footprints,
-look angles, pass windows, visibility decisions, magnitude estimates and decay
-windows are computed in the browser by the engine in `src/engine`, from the
+look angles, pass windows, visibility decisions and magnitude estimates are
+computed in the browser by the engine in `src/engine`, from the
 element sets the API hands over.
 
 ---
@@ -19,42 +17,33 @@ element sets the API hands over.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # production build into dist/
-npm run preview  # serve the production build
-```
-
-No environment variables, no services, no database. It runs offline: the world
-geometry is bundled rather than fetched from a tile server.
-
-### With the server
-
-```bash
-cp .env.example .env     # then fill in JWT_SECRET, and set VITE_API_AUTH=http
-                         # and VITE_API_ADMIN=http
+cp .env.example .env     # then fill in JWT_SECRET, the file says how
 docker compose up -d     # MongoDB, and Mailpit at http://localhost:8025
 npm run seed             # demo data; replaces everything in the database
 npm run server           # http://localhost:4000
-npm run dev              # in a second terminal
+npm run dev              # in a second terminal: http://localhost:5173
 ```
 
+`npm run build` makes the production build in `dist/`. The world map is bundled, so
+no tile server is needed.
+
 `npm test` and `npm run lint` check the code; GitHub Actions runs both on every
-pull request. [server/README.md](server/README.md) explains how to add a module.
+pull request. The tests are a core set, one file per main feature: the orbital engine
+(tracking, passes, element sets, vehicles) and each server area. [server/README.md](server/README.md)
+explains how to add a module and the one pattern every module follows.
 
 ### Signing in
 
-On the fixtures there is no authentication, so the sign-in screen accepts any
-password of eight characters for a seeded address. With `VITE_API_AUTH=http` the
-accounts are real: an address has to be confirmed, and every seeded account has the
-password in `SEED_PASSWORD`. Four buttons enter directly as each role. With real
-accounts they exist only while `npm run dev` is running.
+Accounts are real: a new address has to be confirmed, and every seeded account has the
+password in `SEED_PASSWORD`. While `npm run dev` is running, four buttons on the sign-in
+screen enter directly as each role.
 
 | Role | Screens | What it adds |
 | --- | :-: | --- |
-| Observer | 8 | Live tracking, observation planning, observer locations, observation log |
-| Researcher | 9 | Private workspaces, immutable datasets by upload or by freezing a query, collaborators, citable exports |
-| Engineer | 12 | Element-set diagnostics, decay estimates, ground stations, the vehicle builder |
-| Administrator | 13 | Accounts and roles, catalogue, data sources, thresholds, audit log |
+| Observer | 7 | Live tracking, pass prediction, observer locations, observation log |
+| Researcher | 8 | Private workspaces, immutable datasets by upload or by freezing a query, collaborators, citable exports |
+| Engineer | 9 | Ground stations, the vehicle builder |
+| Administrator | 12 | Accounts and roles, catalogue, data sources, thresholds, audit log |
 
 Every account has exactly one role, set by an administrator on the account.
 There is no request flow: nobody can ask to be upgraded. An administrator runs
@@ -75,16 +64,15 @@ src/
     propagate.js   SGP4 wrapper, geodetic state, ground track, look angles
     passes.js      Coarse horizon scan, bisection refinement, pass records
     visibility.js  The four visibility clauses, evaluated separately
-    score.js       Pass quality score and scheduling conflict resolution
+    score.js       Pass quality score
     magnitude.js   Estimated visual magnitude, with its uncertainty stated
     freshness.js   Element-set freshness bands and the propagation horizon
-    decay.js       Orbital decay and re-entry window estimate
     vehicle.js     Staged velocity change, thrust-to-weight, burn time
     vehicle-geometry.js  Layout, centre of gravity, centre of pressure
     defaults.js    Every threshold, as data rather than as constants
 
-  api/           The seam. One module per back-end area, and its http version in http/
-  mock/          Seeded fixtures. Deterministic, so reloads look the same.
+  api/           One module per server area: the calls the screens make
+  mock/          The demo data `npm run seed` puts in the database. Deterministic.
   components/    ui/ primitives, data/ domain display, map/ canvas and SVG, layout/
   context/       Auth and viewer settings
   hooks/         Data fetching and the browser propagation loop
@@ -96,10 +84,9 @@ server/
   modules/       One folder per area: routes, service, schema, tests
 ```
 
-### Replacing the fixtures with a back end
+### The response envelope
 
-`src/api/index.js` lists the route each namespace maps to, and the variable that
-switches it. Every call returns the same envelope:
+Every call returns the same envelope:
 
 ```js
 { data, meta: { source, sourceLabel, kind, retrievedAt, cached, degraded, thresholds } }
@@ -111,6 +98,36 @@ age, and how a cached value past its time to live gets a visible staleness
 banner instead of passing silently as current.
 
 ---
+
+## Design patterns
+
+The code uses two design patterns, and only these two. A comment that starts with
+`Adapter:` or `Singleton:` marks each place.
+
+### Adapter: one interface, many sources
+
+An adapter puts one interface in front of something that has a different one, so the code
+that uses it never deals with the difference.
+
+| Interface | Adapters | Where |
+| --- | --- | --- |
+| An outside data provider (`fetch`, `validate`, `normalise`) | CelesTrak, Space-Track, Launch Library, NOAA SWPC, NASA DONKI, Open-Meteo | `server/modules/ingest/adapters/` |
+| The assistant's tools (`search_objects`, `next_passes`…) | `serverAdapter`, which turns the server's services into tools | `server/modules/assistant/adapter.js` |
+| The AI model (`step`: one answer, with tools and streaming) | `claudeAdapter`, and `openAIAdapter` for Gemini, OpenAI, Groq and others | `ai/assistant/model.js` |
+
+### Singleton: one shared instance
+
+Things the whole server needs exactly one of are made once and shared.
+
+| Singleton | Where | Made |
+| --- | --- | --- |
+| `config`, the settings from `.env` | `server/lib/config.js` | When the server starts |
+| The database connection | `server/lib/db.js` (Mongoose keeps one per process) | `connectDb()` at start |
+| The Express app | `getApp()` in `server/app.js` | The first time it is asked for |
+| The AI model | `getModel()` in `ai/assistant/model.js` | The first time someone asks the assistant |
+
+Everything else is plain functions, layered the same way in every module: a route calls one
+service function, which returns `{ data, meta }` (see [server/README.md](server/README.md)).
 
 ## Decisions worth knowing
 
@@ -142,8 +159,8 @@ anywhere.
 
 **One screen per job.** Where two screens showed the same data from slightly
 different angles, the weaker one was deleted rather than folded in. The look-up
-view duplicated the tracker's look angles; watchlists existed only to feed plans,
-so a plan now names its objects directly; the preferences and export screens each
+view duplicated the tracker's look angles; the observation planner and its saved
+plans were removed; the preferences and export screens each
 held a handful of controls that belong next to the thing they affect.
 
 **Thresholds are data.** Minimum elevation, twilight threshold, propagation
@@ -229,13 +246,12 @@ sources reproduces the rows.
 
 ---
 
-## Fixture data
+## Demo data
 
 `src/mock/seed-objects.js` carries 62 catalogue entries. Names and catalogue
 numbers are real so the catalogue is recognisable; **all orbital elements are
 generated locally** and are not observations. Launches, space weather, accounts,
-stations and workspaces are fixtures too, and every screen that shows them
-carries a fixture notice.
+stations and workspaces are demo data too, until the providers are switched on.
 
 The vehicle component library is the exception: those figures are published
 specifications for real hardware, named per part, because a library of invented
@@ -247,7 +263,7 @@ the geometry in which a satellite is lit while the observer is in darkness. One
 object in eight is deliberately left stale so the freshness banding is visible
 rather than being a rule nobody sees fire.
 
-The sidebar footer rebuilds every fixture from its seed.
+`npm run seed` rebuilds all of it.
 
 ---
 

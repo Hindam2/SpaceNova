@@ -66,7 +66,7 @@ export default function PassDetail() {
         breadcrumb={
           <Breadcrumbs
             items={[
-              { label: 'Planner', to: '/app/planner' },
+              { label: 'Dashboard', to: '/app' },
               { label: pass.objectName, to: `/catalog/${objectId}` },
               { label: `${dateShort(pass.aos)} ${timeShort(pass.aos)}` },
             ]}
@@ -273,7 +273,7 @@ export default function PassDetail() {
           <Panel>
             <PanelHeader
               title="Quality score"
-              subtitle="Five normalised terms, each weighted. The score is what the planner ranks by."
+              subtitle="Five normalised terms, each weighted. The score is what passes are ranked by."
               actions={<QualityBadge band={pass.scoreBand} score={pass.score} degraded={pass.scoreDegraded} />}
             />
             <PanelBody className="space-y-3.5">

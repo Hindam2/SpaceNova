@@ -223,7 +223,7 @@ export function AssistantDrawer({ open, onClose }) {
           {!current?.turns?.length && (
             <div className="space-y-3 py-6 text-center">
               <Sparkles size={22} className="mx-auto text-cool" aria-hidden />
-              <p className="text-sm text-ink-dim">Ask about passes, objects, launches, space weather or your own plans.</p>
+              <p className="text-sm text-ink-dim">Ask about passes, objects, launches, space weather or your own observations.</p>
             </div>
           )}
 

@@ -30,37 +30,56 @@ Make a folder in `server/modules`. `app.js` mounts every folder that has a
 | `service.js` | Talks to the database. Never sees `req` or `res`. |
 | `schema.js` | Mongoose models and Joi schemas. |
 | `seed.js` | Optional. Replaces the starter seed of your own collections (see `modules/auth/seed.js`). |
-| `<name>.test.js` | Vitest and Supertest. Starts with a freshly seeded database. |
+| `<name>.test.js` | Optional. Vitest and Supertest. Starts with a freshly seeded database. |
+
+## Route and service: the one pattern
+
+Every module is layered the same way, and every route is written the same way:
+
+```
+request → middleware (requireCapability, validate, limiter) → route → service → model
+                                                              ↓
+                                         answer() sends the service's { data, meta }
+```
+
+1. **A route is one line of work.** It lists its middleware, then `answer(...)` with a single
+   service call. It never builds `data` or `meta` itself.
+2. **A service function that a route calls returns `{ data, meta }`.** `meta` names where the
+   data comes from (`sourceLabel`, and `kind` when it is not `user`). Each service keeps its
+   label in one `META` constant at the top. Helpers that only other service code uses may return
+   plain values.
+3. **HTTP-only concerns stay in the route,** inside the `answer` callback: session cookies
+   (auth, profile). A service hands the tokens over as `session`, which is never sent.
+4. **Status codes** other than 200 are an option of `answer`: `answer(fn, { status: 201 })`.
+5. **A file to download** goes through `download(...)`: the service returns
+   `{ filename, type, text }`.
+6. **Errors** are thrown as `ApiError` from the service; `app.js` turns them into
+   `{ error: { status, code, message, fields } }`.
 
 ```js
-// server/modules/launches/routes.js
-import { Router } from 'express';
-import Joi from 'joi';
-import { send } from '../../lib/envelope.js';
-import { paging } from '../../lib/query.js';
-import { validate } from '../../lib/validate.js';
-import { listLaunches } from './service.js';
+// server/modules/locations/routes.js
+router.use('/locations', requireCapability('observe'));
 
-const router = Router();
-export default router;
+router.get(
+  '/locations',
+  answer((req) => service.listLocations(req.user.id)),
+);
 
-const query = Joi.object({ q: Joi.string().trim().allow(''), ...paging(20) });
-
-router.get('/launches', validate(query, 'query'), async (req, res) => {
-  const meta = { source: 'launch-library', sourceLabel: 'Launch Library 2', kind: 'provider' };
-  send(res, await listLaunches(req.input), meta);
-});
+router.post(
+  '/locations',
+  validate(locationBody),
+  answer((req) => service.createLocation(req.user.id, req.input), { status: 201 }),
+);
 ```
 
 ```js
-// server/modules/launches/launches.test.js
-import { expect, test } from 'vitest';
-import { api } from '../../test/helpers.js';
+// server/modules/locations/service.js
+const META = { sourceLabel: 'Saved observer locations' };
 
-test('a guest reads the launches', async () => {
-  const { body } = await api.get('/api/launches').query({ pageSize: 5 }).expect(200);
-  expect(body.data.rows).toHaveLength(5);
-});
+export async function listLocations(userId) {
+  const found = await Location.find({ userId }).sort(ORDER).lean();
+  return { data: found.map(toLocation), meta: META };
+}
 ```
 
 ## Helpers
@@ -70,48 +89,43 @@ test('a guest reads the launches', async () => {
 | `requireCapability('research')` | `lib/auth-context.js` | 401 for a guest, 403 for the wrong role. Capabilities: `observe`, `research`, `engineering`, `admin` (`src/lib/capabilities.js`). |
 | `req.user` | set for you | `{ id, role, name, email }`, or `undefined` for a guest. |
 | `validate(joiSchema, 'body' or 'query')` | `lib/validate.js` | Puts the checked value on `req.input`. Malformed gets a 400, a broken rule a 422 with `fields`. |
-| `send(res, data, meta)` | `lib/envelope.js` | Answers with `{ data, meta }`. |
+| `answer(fn, { status })` | `lib/envelope.js` | The route handler: sends the `{ data, meta }` that `fn(req, res)` returns. |
+| `download(fn)` | `lib/envelope.js` | The route handler for a file: `fn` returns `{ filename, type, text }`. |
 | `throw new ApiError(message, { status, code, fields })` | `lib/errors.js` | Becomes `{ error: { status, code, message, fields } }`. |
 | `paging`, `textFilter`, `findPage` | `lib/query.js` | List routes with search and pages, in the shape the tables read. |
 | `getSettings()` | `lib/settings.js` | The thresholds in force. |
 | `writeAudit({ actorId, action, targetRef, detail })` | `lib/audit.js` | One entry. Pass ids, never names or addresses: entries cannot be removed. |
 | `sendMail({ to, subject, text, html })` | `lib/mail.js` | The templates are in `lib/mail-templates.js`, the workspace invitation too. |
-| `onUserDeleted(async (userId) => { ... })` | `lib/events.js` | Call it once when your module loads, and delete that person's records in it. |
+| `deleteUserData(userId)` | your `service.js` | If your module keeps a person's records, export this to delete them, and add it to `PERSONAL_DATA` in `modules/profile/service.js`. |
 
 ## Good to know
 
 - **Give every `router.use` a path.** All routers are mounted at `/api`, so a
   `router.use(requireCapability('admin'))` would also lock the modules after yours.
-- **Ids are strings**, as in the fixtures. Put `_id: { type: String, default: randomUUID }`
+- **Ids are strings**, as in the demo data. Put `_id: { type: String, default: randomUUID }`
   in a schema.
 - **Who am I in a test?** `.set('X-Dev-User', 'layla-haddad')`. The demo accounts are
   `layla-haddad` (Observer), `mohammed-essam` (Researcher), `nadia-petrova` (Engineer)
   and `omar-farouk` (Administrator). It works in development too, while `DEV_AUTH=true`.
-- **Using a fixture module in Node?** Import `src/api/catalog.js` directly. `src/api/index.js`
-  uses Vite features and only runs in the browser build.
 - **No test sends mail.** `sendMail` is a mock there; `mailedToken(address)` returns the
   token of the newest link.
 - **Locations (P3):** `SettingsContext` loads the locations once, when the page opens. With real
   accounts it has to load them again after sign-in.
 
-## Switch a screen to the server
+## Call it from a screen
 
-1. Write `src/api/http/<module>.js`. Its default export has the functions of the fixture
-   module that the server now answers. The rest stay on the fixtures.
-2. Set `VITE_API_<MODULE>=http` in your own `.env` and restart `npm run dev`.
+Add the call to `src/api/<module>.js` and export the module from `src/api/index.js`.
 
 ```js
-// src/api/http/launches.js
-import { queryString, request } from '../request.js';
+// src/api/launches.js
+import { queryString, request } from './request.js';
 
 export default {
   list: (query = {}) => request('GET', `/launches${queryString(query)}`),
 };
 ```
 
-`request` refreshes the session on a 401 and tries once more. `admin` and `engineering` have
-two owners, so they have a second switch each: `VITE_API_ADMIN_DATA` (file `admin-data.js`) and
-`VITE_API_ENGINEERING_STATIONS` (file `engineering-stations.js`).
+`request` refreshes the session on a 401 and tries once more.
 
 ## On a real host
 

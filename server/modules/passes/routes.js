@@ -43,12 +43,6 @@ router.get(
   answer((req) => service.detail(req.user, req.params.objectId, req.input)),
 );
 
-router.get(
-  '/plans/:id/windows',
-  ...observer,
-  answer((req) => service.windows(req.user, req.params.id)),
-);
-
 router.post(
   '/ai/pass-success',
   ...observer,

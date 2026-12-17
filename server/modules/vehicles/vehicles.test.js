@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { engineering } from '../../../src/api/engineering.js';
+import { analyseVehicle } from '../../../src/engine/vehicle.js';
 import { db } from '../../../src/mock/db.js';
+import { COMPONENTS, resolveStack } from '../../../src/mock/vehicles.js';
 import { as } from '../../test/helpers.js';
 
 /* Launch vehicle designs (SRS 5.8): each Engineer's own, analysed on the server. */
@@ -11,25 +12,26 @@ const json = (value) => JSON.parse(JSON.stringify(value));
 const unslotted = (stack) => stack.map(({ componentId, count }) => ({ componentId, count }));
 const { stack: UPPER } = db().vehicleDesigns.find(({ id }) => id === 'hydrolox-upper');
 
-test('an Engineer finds their designs and the component library as the fixture serves them', async () => {
+test('an Engineer finds their seeded designs and the component library', async () => {
   const { body } = await nadia.get('/api/vehicles').expect(200);
-  expect(body.data).toEqual(json((await engineering.vehicles.list()).data));
+  expect(body.data.map(({ id }) => id).sort()).toEqual(
+    db()
+      .vehicleDesigns.map(({ id }) => id)
+      .sort(),
+  );
   expect(body.meta).toMatchObject({ sourceLabel: 'Saved vehicle designs' });
 
-  const library = await engineering.vehicles.components();
   const { body: served } = await nadia.get('/api/vehicles/components').expect(200);
-  expect(served.data).toEqual(json(library.data));
-  const { source, sourceLabel, note } = library.meta;
-  expect(served.meta).toMatchObject({ source, sourceLabel, note, kind: 'fixture' });
+  expect(served.data.components).toEqual(json(COMPONENTS));
+  expect(served.meta).toMatchObject({ kind: 'fixture', note: expect.any(String) });
 
-  const fixture = (await engineering.vehicles.get('two-stage-kerolox')).data;
+  const seeded = db().vehicleDesigns.find(({ id }) => id === 'two-stage-kerolox');
+  const parts = resolveStack(seeded.stack);
   const { body: one } = await nadia.get('/api/vehicles/two-stage-kerolox').expect(200);
-  expect(one.data.design).toEqual(
-    json({ ...fixture.design, stack: unslotted(fixture.design.stack) }),
-  );
-  expect(one.data.analysis.totalDeltaVMs).toBe(fixture.analysis.totalDeltaVMs);
+  expect(one.data.design.stack).toEqual(unslotted(seeded.stack));
+  expect(one.data.analysis.totalDeltaVMs).toBe(analyseVehicle(parts).totalDeltaVMs);
   expect(one.data.parts.map(({ id, count }) => [id, count])).toEqual(
-    fixture.parts.map(({ id, count }) => [id, count]),
+    parts.map(({ id, count }) => [id, count]),
   );
   expect(one.meta).toMatchObject({
     sourceLabel: 'Computed by the staging analysis',

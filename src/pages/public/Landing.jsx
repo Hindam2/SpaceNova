@@ -12,7 +12,7 @@ import { SourceTag } from '../../components/data/source.jsx';
 import { EclipseBadge, OrbitBadge } from '../../components/data/badges.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { useTracking } from '../../hooks/useTracking.js';
-import { live, tracking, launches as launchesApi, spaceWeather as weatherApi } from '../../api/index.js';
+import { tracking, launches as launchesApi, spaceWeather as weatherApi } from '../../api/index.js';
 import { ROLES } from '../../mock/people.js';
 import { km, kms, num, duration, dateShort, timeShort, percent } from '../../lib/format.js';
 
@@ -25,9 +25,9 @@ const CAPABILITIES = [
   },
   {
     icon: CalendarRange,
-    title: 'Observation planning',
+    title: 'Pass prediction',
     body:
-      'Passes are found by a coarse scan and refined to the second, then ranked by a published quality score. Overlapping windows are resolved against a turnaround gap rather than silently dropped.',
+      'Passes are found by a coarse scan and refined to the second, then ranked by a published quality score, with the visibility clause that failed named when a pass is rejected.',
   },
   {
     icon: Satellite,
@@ -151,7 +151,7 @@ export default function Landing() {
             </h1>
 
             <p className="max-w-xl text-[1rem] leading-[1.7] text-ink-dim">
-              Know how much to trust it. SpaceNova brings satellite tracking, observation planning,
+              Know how much to trust it. SpaceNova brings satellite tracking, pass prediction,
               launch records, space weather, launch vehicle design and private research
               workspaces into one platform. It propagates orbits itself with a documented, testable
               engine, and every figure on screen carries its source, its age and its uncertainty.
@@ -391,9 +391,6 @@ export default function Landing() {
                         </div>
                       ))}
                     </dl>
-                    <p className="border-t border-line pt-2.5 text-2xs text-ink-faint">
-                      The same indices scale the atmospheric density in the decay estimates.
-                    </p>
                   </>
                 ) : (
                   <p className="py-6 text-center text-2xs text-ink-faint">Loading conditions</p>
@@ -469,10 +466,10 @@ export default function Landing() {
         <div className="starfield absolute inset-0" aria-hidden />
         <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center gap-8 px-6 py-28 text-center">
           <h2 className="text-[2rem] leading-[1.15] sm:text-display-lg">
-            Set a location, choose your objects, and get a ranked plan for tonight.
+            Set a location, choose your objects, and see what passes overhead tonight.
           </h2>
           <p className="max-w-xl text-sm leading-relaxed text-ink-dim sm:text-[1rem]">
-            Observation planning takes a set of objects and a site, scans the horizon, refines
+            Pass prediction takes a set of objects and a site, scans the horizon, refines
             every crossing to the second and ranks the windows. It takes about a minute to set up.
           </p>
           <div className="flex flex-col items-center gap-5">
@@ -486,7 +483,7 @@ export default function Landing() {
             </Link>
           </div>
           <p className="text-2xs uppercase tracking-micro text-ink-faint">
-            {duration(60)} to set up{!live.auth && <> &middot; no back end connected in this build</>}
+            {duration(60)} to set up
           </p>
         </div>
       </section>

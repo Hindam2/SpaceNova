@@ -2,17 +2,15 @@ import { FEATURES, passFeatures } from '../../../src/engine/pass-features.js';
 import {
   cloudLookup,
   passDetail,
-  planHours,
-  planWindows,
   predictPasses,
   thresholdsOf,
-} from '../../../src/engine/planner.js';
+} from '../../../src/engine/prediction.js';
 import { ApiError } from '../../lib/errors.js';
 import { getSettings } from '../../lib/settings.js';
-import { cloudPoints, findLocation, findPlan, loadObjects } from './data.js';
+import { cloudPoints, findLocation, loadObjects } from './data.js';
 
 /*
- * The pass routes run the planner of src/engine unchanged, the same one the fixture module runs,
+ * The pass routes run the prediction code of src/engine unchanged, the same one the fixture module runs,
  * so a screen gives the same answer in either mode.
  */
 
@@ -125,51 +123,6 @@ export async function detail(user, objectId, { aos, locationId }, now = new Date
         twilightThresholdDeg: found.config.twilightThresholdDeg,
       },
       inputs: { elementSets: meta, cloudForecast: cloud?.meta ?? null },
-    },
-  };
-}
-
-/** The windows of a saved plan, computed now with the thresholds stored in the plan. */
-export async function windows(user, planId, now = new Date()) {
-  const plan = await findPlan(user.id, planId);
-  if (!plan) throw new ApiError('Plan not found.', { status: 404, code: 'not_found' });
-
-  const objectIds = [...new Set(plan.objectIds ?? [])];
-  const { location, settings, objects, meta, cloud } = await inputs(
-    user.id,
-    objectIds,
-    plan.locationId,
-  );
-  const stored = plan.thresholds ?? {};
-  const result = predictPasses({
-    objects,
-    location,
-    settings,
-    hours: planHours(plan),
-    visibleOnly: stored.visibleOnly ?? false,
-    minScore: stored.minScore ?? 0,
-    thresholds: {
-      minElevationDeg: stored.minElevationDeg,
-      twilightThresholdDeg: stored.twilightThresholdDeg,
-    },
-    cloudCoverAt: cloudLookup(cloud?.points),
-    now,
-  });
-  const { kept, dropped } = planWindows(result, settings);
-
-  return {
-    data: {
-      plan,
-      windows: kept,
-      conflicts: dropped,
-      refused: result.refused,
-      alwaysUp: result.alwaysUp,
-      counts: { ...result.counts, kept: kept.length, dropped: dropped.length },
-      objectIds,
-    },
-    meta: {
-      ...predictionMeta(result, meta, cloud, now),
-      turnaroundMinutes: settings.turnaroundMinutes,
     },
   };
 }

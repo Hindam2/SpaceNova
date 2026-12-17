@@ -5,10 +5,11 @@
  * drawn relative to the Sun's current right ascension, clustered around the two
  * terminator planes, because that is the geometry in which a satellite is lit
  * while the observer is in darkness. Real catalogues contain many dawn/dusk
- * orbits for the same reason, and it means the planner has genuinely visible
+ * orbits for the same reason, and it means the pass prediction has genuinely visible
  * passes to rank rather than a list of rejections.
  */
 
+import { gstime } from 'satellite.js';
 import { OBJECT_SEED, CATEGORY_LABELS } from './seed-objects.js';
 import { buildTle, meanMotionFromAltitude, apsides, periodMinutes, semiMajorAxis } from '../engine/tle.js';
 import { sunPosition, RAD } from '../engine/sun.js';
@@ -21,6 +22,27 @@ export function orbitClass(apogeeKm, perigeeKm, inclination) {
   if (apogeeKm > 34000) return 'HEO';
   if (apogeeKm > 2000) return 'MEO';
   return 'LEO';
+}
+
+/**
+ * Where each geostationary satellite is parked, in degrees east. Its element set is built to sit
+ * there; random angles would put it over a different part of the Earth every day.
+ */
+const GEO_LONGITUDE_DEG = {
+  51850: -137.0, // GOES-18 (GOES West)
+  40732: 0.0, // Meteosat-11
+  52192: 105.0, // Fengyun-4B
+  44476: 62.0, // Intelsat 39
+  44330: 7.0, // Eutelsat 7C
+  52778: -7.0, // Nilesat 301
+  50319: 63.5, // Inmarsat-6 F1
+  60012: 19.2, // Astra 1P
+};
+
+/** Mean anomaly that puts a geostationary satellite over `longitudeDeg` at `epoch`. */
+function parkedMeanAnomaly(longitudeDeg, epoch, raan, argPerigee) {
+  const siderealDeg = gstime(epoch) * RAD;
+  return (((longitudeDeg + siderealDeg - raan - argPerigee) % 360) + 360) % 360;
 }
 
 /** Drag term scaled off perigee altitude; negligible above roughly 900 km. */
@@ -62,6 +84,11 @@ function makeElementSet(spec, epoch, sunRaDeg, random, setNumber) {
     revNumber: random.int(1000, 48000),
     elsetNumber: setNumber,
   };
+
+  const parkedAt = GEO_LONGITUDE_DEG[spec.noradId];
+  if (parkedAt !== undefined) {
+    elements.meanAnomaly = parkedMeanAnomaly(parkedAt, epoch, raan, elements.argPerigee);
+  }
 
   const { line1, line2 } = buildTle(elements);
 

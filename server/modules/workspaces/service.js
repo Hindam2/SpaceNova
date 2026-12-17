@@ -4,7 +4,6 @@ import { ROW_LIMIT } from '../../../src/lib/parse-table.js';
 import { slug } from '../../../src/lib/random.js';
 import { config } from '../../lib/config.js';
 import { ApiError } from '../../lib/errors.js';
-import { onUserDeleted } from '../../lib/events.js';
 import { sendMail } from '../../lib/mail.js';
 import { invitationMail } from '../../lib/mail-templates.js';
 import { getSettings } from '../../lib/settings.js';
@@ -21,6 +20,8 @@ import {
   SavedQuery,
   Workspace,
 } from './schema.js';
+
+const META = { sourceLabel: 'Research workspaces' };
 
 const newId = (name, fallback) => `${slug(name) || fallback}-${randomUUID().slice(0, 8)}`;
 const notFound = (what) => new ApiError(`${what} not found.`, { status: 404, code: 'not_found' });
@@ -185,13 +186,16 @@ export async function listWorkspaces(userId) {
     collaboratorCount: tally([...members, ...invitations].map(({ workspaceId }) => workspaceId)),
   };
 
-  return workspaces.map((workspace) => ({
-    ...toWorkspace(workspace, names),
-    access: workspace.ownerId === userId ? 'owner' : access.get(workspace._id),
-    ...Object.fromEntries(
-      Object.entries(counts).map(([name, count]) => [name, count.get(workspace._id) ?? 0]),
-    ),
-  }));
+  return {
+    data: workspaces.map((workspace) => ({
+      ...toWorkspace(workspace, names),
+      access: workspace.ownerId === userId ? 'owner' : access.get(workspace._id),
+      ...Object.fromEntries(
+        Object.entries(counts).map(([name, count]) => [name, count.get(workspace._id) ?? 0]),
+      ),
+    })),
+    meta: META,
+  };
 }
 
 export async function getWorkspace(userId, workspaceId) {
@@ -204,12 +208,15 @@ export async function getWorkspace(userId, workspaceId) {
   ]);
   const sum = (list) => full.reduce((total, project) => total + project[list].length, 0);
   return {
-    ...toWorkspace(workspace, names),
-    access,
-    projects: full,
-    collaborators,
-    datasetCount: sum('datasets'),
-    noteCount: sum('notes'),
+    data: {
+      ...toWorkspace(workspace, names),
+      access,
+      projects: full,
+      collaborators,
+      datasetCount: sum('datasets'),
+      noteCount: sum('notes'),
+    },
+    meta: META,
   };
 }
 
@@ -245,7 +252,7 @@ export async function deleteWorkspaces(ids) {
 export async function removeWorkspace(userId, workspaceId) {
   ownerOnly((await membership(userId, workspaceId)).access);
   await deleteWorkspaces([workspaceId]);
-  return { removed: true };
+  return { data: { removed: true }, meta: META };
 }
 
 export async function getProject(userId, workspaceId, projectId) {
@@ -255,7 +262,7 @@ export async function getProject(userId, workspaceId, projectId) {
     people([workspace.ownerId]),
   ]);
   const { id, name, ownerName } = toWorkspace(workspace, names);
-  return { workspace: { id, name, ownerName, access }, project };
+  return { data: { workspace: { id, name, ownerName, access }, project }, meta: META };
 }
 
 export async function createProject(userId, workspaceId, { name, description }) {
@@ -272,7 +279,7 @@ export async function createProject(userId, workspaceId, { name, description }) 
   };
   await Project.create(project);
   await touch(workspaceId);
-  return (await withContents([project]))[0];
+  return { data: (await withContents([project]))[0], meta: META };
 }
 
 export async function addNote(user, workspaceId, projectId, { title, body, datasetId }) {
@@ -298,7 +305,7 @@ export async function addNote(user, workspaceId, projectId, { title, body, datas
   };
   await Note.create(note);
   await touch(workspaceId, projectId);
-  return toNote(note, new Map([[user.id, user]]));
+  return { data: toNote(note, new Map([[user.id, user]])), meta: META };
 }
 
 export async function removeNote(userId, workspaceId, projectId, noteId) {
@@ -310,7 +317,7 @@ export async function removeNote(userId, workspaceId, projectId, noteId) {
     throw forbidden('Only its author or the owner of the workspace can remove a note.');
   }
   await Note.deleteOne({ _id: noteId });
-  return { removed: true };
+  return { data: { removed: true }, meta: META };
 }
 
 /* Frozen datasets (SRS 5.7): a query's answer, kept as it was, with where it came from. */
@@ -432,11 +439,11 @@ export async function freezeDataset(user, workspaceId, projectId, input) {
     ),
     touch(workspaceId, projectId),
   ]);
-  return toDataset(dataset);
+  return { data: toDataset(dataset), meta: META };
 }
 
 /** A dataset with its rows and the citation an export carries. */
-export async function getDataset(userId, workspaceId, projectId, datasetId) {
+async function datasetRecord(userId, workspaceId, projectId, datasetId) {
   const { workspace } = await membership(userId, workspaceId);
   const project = await findProject(workspaceId, projectId);
   const stored = await Dataset.findOne({ _id: datasetId, projectId }).lean();
@@ -451,9 +458,13 @@ export async function getDataset(userId, workspaceId, projectId, datasetId) {
   };
 }
 
+export async function getDataset(userId, workspaceId, projectId, datasetId) {
+  return { data: await datasetRecord(userId, workspaceId, projectId, datasetId), meta: META };
+}
+
 /** A dataset's CSV or JSON file, written as its page writes it. */
 export async function exportDataset(userId, workspaceId, projectId, datasetId, format) {
-  const { dataset, citation } = await getDataset(userId, workspaceId, projectId, datasetId);
+  const { dataset, citation } = await datasetRecord(userId, workspaceId, projectId, datasetId);
   if (!dataset.rows?.length) {
     throw new ApiError('This snapshot records a query rather than a copy of its rows.', {
       status: 409,
@@ -542,7 +553,7 @@ export async function uploadDataset(user, workspaceId, projectId, input) {
   };
   await Dataset.create(dataset);
   await touch(workspaceId, projectId);
-  return toDataset(dataset);
+  return { data: toDataset(dataset), meta: META };
 }
 
 /* Collaborators (SRS 5.7): invited by email with read or edit access. */
@@ -600,7 +611,7 @@ export async function invite(user, workspaceId, { email, access }) {
     await Invitation.deleteOne({ _id: invitation._id });
     throw error;
   }
-  return toInvitation(invitation);
+  return { data: toInvitation(invitation), meta: META };
 }
 
 /** Change a collaborator's access, or a waiting invitation's. The id is either's userId. */
@@ -611,7 +622,10 @@ export async function updateCollaborator(userId, workspaceId, memberId, { access
     Invitation.updateOne({ _id: memberId, workspaceId }, { $set: { access } }),
   ]);
   if (!member.matchedCount && !invitation.matchedCount) throw notFound('Collaborator');
-  return (await collaboratorsOf(workspaceId)).find((row) => row.userId === memberId);
+  return {
+    data: (await collaboratorsOf(workspaceId)).find((row) => row.userId === memberId),
+    meta: META,
+  };
 }
 
 export async function removeCollaborator(userId, workspaceId, memberId) {
@@ -621,18 +635,19 @@ export async function removeCollaborator(userId, workspaceId, memberId) {
     Invitation.deleteOne({ _id: memberId, workspaceId }),
   ]);
   if (!member.deletedCount && !invitation.deletedCount) throw notFound('Collaborator');
-  return { removed: true };
+  return { data: { removed: true }, meta: META };
 }
 
 /**
  * A deleted account takes the workspaces it owns, its memberships and notes in other workspaces,
  * and invitations to its address. A dataset it froze elsewhere is that workspace's sealed record.
  */
-onUserDeleted(async (userId) => {
+/** Delete this person's records in this module. Account deletion calls it (profile/service.js). */
+export async function deleteUserData(userId) {
   const owned = await Workspace.find({ ownerId: userId }, { _id: 1 }).lean();
   await deleteWorkspaces(owned.map(({ _id }) => _id));
   await Collaborator.deleteMany({ userId });
   await Note.deleteMany({ authorId: userId });
   const user = await User.findById(userId, { email: 1 }).lean();
   if (user) await Invitation.deleteMany({ email: user.email });
-});
+}

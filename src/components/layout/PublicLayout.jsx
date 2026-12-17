@@ -4,7 +4,6 @@ import { ArrowRight, LayoutDashboard, Menu, X } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
 import { Brand, BrandMark } from './Brand.jsx';
 import { PUBLIC_NAV } from './nav-config.js';
-import { live } from '../../api/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Button, IconButton } from '../ui/primitives.jsx';
 
@@ -152,7 +151,7 @@ function Footer() {
         <div className="space-y-4 lg:col-span-2">
           <Brand />
           <p className="max-w-md text-[0.8125rem] leading-relaxed text-ink-dim">
-            Satellite tracking, observation planning, mission records, space weather and private
+            Satellite tracking, pass prediction, mission records, space weather and private
             research workspaces in one platform. Predictions are computed from orbital element sets
             by a documented, testable engine, and every value on screen carries its source and age.
           </p>
@@ -197,7 +196,7 @@ function Footer() {
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-5 lg:px-8">
           <p className="flex items-center gap-2 text-2xs uppercase tracking-micro text-ink-faint">
             <BrandMark size={13} className="text-ink-faint" />
-            SpaceNova{!live.auth && <> &middot; front end build, no back end connected</>}
+            SpaceNova
           </p>
           <p className="text-2xs uppercase tracking-micro text-ink-faint">
             All timestamps are UTC unless stated otherwise.

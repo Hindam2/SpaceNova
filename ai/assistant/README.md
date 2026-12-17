@@ -7,13 +7,12 @@
 
 | File | What it is |
 | --- | --- |
-| `agent.js` | The agent definition: model, effort, the system prompt with the rules, and the 16 tools with the role capability each needs. |
+| `agent.js` | The agent definition: model, effort, the system prompt with the rules, and the 13 tools with the role capability each needs. |
 | `tools.js` | Runs one tool call: checks the role again, calls the adapter, adds the source and age to the result, cuts long results. |
 | `rules.js` | The rules checked on the server: the SRS disclaimer and the "every figure comes from a tool" check. |
 | `loop.js` | One answer: the tool loop, streaming events, the budget, refusals, and `repairHistory` for interrupted answers. |
 | `model.js` | The only file that talks to a model: Claude through `@anthropic-ai/sdk`, any OpenAI-compatible provider (Gemini, OpenAI, Groq, OpenRouter, Ollama), chosen from `.env`, plus `fakeModel` for tests. |
-| `shape.js` | The shapes the tools return, shared by both adapters. |
-| `adapters/fixture.js` | The tools over the `src/api` fixture modules: works with no backend. |
+| `shape.js` | The shapes the tools return. |
 | `eval/questions.json`, `eval/run.mjs` | The 40-question evaluation set and its runner. |
 
 The server side is `server/modules/assistant/` (routes, conversations, limits, the live-data
@@ -76,7 +75,7 @@ Rules for keys: put them only in your own `.env` (it is in `.gitignore`), never 
 or a chat, and set a spending limit in the provider's console. The model must support tool
 calling. Small local models often handle tools poorly; the evaluation shows how well a model does.
 
-All the provider code is in `model.js`: `claudeModel` for Claude and `openAICompatibleModel` for
+All the provider code is in `model.js`: `claudeAdapter` for Claude and `openAIAdapter` for
 the rest. Conversations are stored in one shape whichever provider answered, so changing provider
 needs no migration; start a new conversation after changing it, so one answer does not mix two
 models' tool calls.
@@ -102,14 +101,13 @@ default, `--bar 0.9` to change it). Raise the effort only where the record shows
 ## Live data
 
 The server uses `server/modules/assistant/adapter.js`, which calls each module's own read
-functions directly: P2's catalog, launches, space weather and data sources, P3's plans,
-observation log, stations, vehicle designs and workspaces, P4's pass routes and P5's engineering
-routes. Each of those functions applies its own access rule, so the assistant can never show a
-person more than their screens do. `adapters/fixture.js` has the same methods over the fixture
-modules, for the evaluation set and for running without a database.
+functions directly: P2's catalog, launches, space weather and data sources, P3's
+observation log, stations, vehicle designs and workspaces, and P4's pass routes. Each of those functions applies its own access rule, so the assistant can never show a
+person more than their screens do. The evaluation set uses the same adapter, on the seeded
+database.
 
 ## Tests
 
-`server/modules/assistant/assistant.test.js` (routes, roles, limits, refusals, reconnecting,
-account deletion), `rules.test.js` (rules and tools) and `adapter.test.js` (the live tools
-against the seeded database, including that a person cannot read a workspace they are not in). None needs a key: they use `fakeModel`.
+`server/modules/assistant/assistant.test.js` covers the routes, roles, limits, refusals,
+reconnecting and account deletion. It needs no key: it uses `fakeModel`. The evaluation set in
+`eval/questions.json` checks the answers themselves.

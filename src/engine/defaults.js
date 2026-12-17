@@ -61,25 +61,3 @@ export const QUALITY_BANDS = [
 export function qualityBand(score) {
   return QUALITY_BANDS.find((b) => score >= b.min) ?? QUALITY_BANDS[QUALITY_BANDS.length - 1];
 }
-
-export const ORBIT_CLASSES = {
-  LEO: { label: 'Low Earth orbit', short: 'LEO' },
-  MEO: { label: 'Medium Earth orbit', short: 'MEO' },
-  GEO: { label: 'Geostationary orbit', short: 'GEO' },
-  HEO: { label: 'Highly elliptical orbit', short: 'HEO' },
-};
-
-export const OBJECT_TYPES = {
-  payload: 'Payload',
-  'rocket-body': 'Rocket body',
-  debris: 'Debris',
-  station: 'Space station',
-};
-
-export const PASS_STATUS = {
-  predicted: 'Predicted',
-  planned: 'Planned',
-  observed: 'Observed',
-  missed: 'Missed',
-  cancelled: 'Cancelled',
-};

@@ -3,9 +3,9 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { CheckCircle2, MailCheck, RefreshCw } from 'lucide-react';
 import { Button } from '../../components/ui/primitives.jsx';
 import { Field, FormError, Input } from '../../components/ui/form.jsx';
-import { Banner, useToast } from '../../components/ui/feedback.jsx';
+import { useToast } from '../../components/ui/feedback.jsx';
 import { useAction } from '../../hooks/useApi.js';
-import { auth, live } from '../../api/index.js';
+import { auth } from '../../api/index.js';
 
 export default function VerifyEmail() {
   const [params] = useSearchParams();
@@ -65,13 +65,6 @@ export default function VerifyEmail() {
           )}
         </p>
       </header>
-
-      {!live.auth && (
-        <Banner tone="info" title="No mail is sent in this build" compact>
-          Phase 1 has no mail service connected. Paste any six characters below to complete the step
-          and see the confirmed state.
-        </Banner>
-      )}
 
       <form
         className="space-y-4"

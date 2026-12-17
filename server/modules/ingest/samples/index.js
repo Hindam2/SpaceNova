@@ -14,11 +14,6 @@ function fileFor(url) {
   throw new Error(`No recorded sample answers ${url}.`);
 }
 
-/** A fetch() that answers from the files in this folder, for code that calls the providers itself. */
-export function sampleFetch() {
-  return async (url) => new Response(readFileSync(new URL(fileFor(url), import.meta.url)));
-}
-
 /**
  * A get() for the adapters that answers from the files in this folder and never from the network.
  * `edit` changes a file's text before it is answered: { 'celestrak/stations.tle': (text) => ... }.

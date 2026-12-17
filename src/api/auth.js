@@ -1,9 +1,15 @@
-/** The http version of src/api/auth.js. Switch it on with VITE_API_AUTH=http. */
+/** Sign-in, registration and the signed-in person's own account. */
 
-import { db } from '../../mock/db.js';
-import { DEMO_ACCOUNTS } from '../auth.js';
-import { ApiError } from '../client.js';
-import { request } from '../request.js';
+import { ApiError } from './client.js';
+import { request } from './request.js';
+
+/** The seeded account each demonstration sign-in button uses. */
+export const DEMO_ACCOUNTS = {
+  user: 'layla.haddad@example.org',
+  researcher: 'mohammed.essam@example.org',
+  engineer: 'nadia.petrova@example.org',
+  admin: 'omar.farouk@example.org',
+};
 
 export default {
   current: () => request('GET', '/auth/me'),
@@ -15,8 +21,7 @@ export default {
     if (!__SEED_PASSWORD__) {
       throw new ApiError('Set SEED_PASSWORD in .env, then restart npm run dev.');
     }
-    const { email } = db().users.find(({ id }) => id === DEMO_ACCOUNTS[role]);
-    return request('POST', '/auth/login', { email, password: __SEED_PASSWORD__ });
+    return request('POST', '/auth/login', { email: DEMO_ACCOUNTS[role], password: __SEED_PASSWORD__ });
   },
 
   register: (form) =>

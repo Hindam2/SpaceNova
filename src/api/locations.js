@@ -1,6 +1,6 @@
-/** The http version of locations in src/api/user-data.js. Switch it on with VITE_API_LOCATIONS=http. */
+/** The signed-in person's observer locations. */
 
-import { request } from '../request.js';
+import { request } from './request.js';
 
 const path = (id) => `/locations/${encodeURIComponent(id)}`;
 

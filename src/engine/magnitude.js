@@ -10,9 +10,6 @@
 
 import { DEG } from './sun.js';
 
-/** Stated uncertainty of the estimate, in magnitudes. */
-export const MAGNITUDE_UNCERTAINTY = 1.2;
-
 /** The standard conditions: 1000 km away, lit from the side (phase angle 90 degrees). */
 const STANDARD_RANGE_KM = 1000;
 
