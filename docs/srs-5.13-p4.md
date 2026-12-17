@@ -1,4 +1,4 @@
-# SRS 5.13 (part): pass prediction and "Will I see it?" (P4)
+# SRS 5.13 (part): pass prediction (P4)
 
 Text for SRS section 5.13, to be reviewed by the team.
 
@@ -20,13 +20,3 @@ Text for SRS section 5.13, to be reviewed by the team.
    Predictions are limited to 60 a minute per person.
 7. Accuracy is recorded in `validation/passes/record.md`: against Skyfield, rise and set agree
    within 0.5 s and highest elevation within 0.004° at the 95th percentile.
-
-## 5.13.2 "Will I see it?"
-
-1. The system shall estimate, per pass, the probability that the observer sees it, from the
-   features computed by `src/engine/pass-features.js`, through a separate model service.
-2. The figure shall be labelled "AI estimate" and marked experimental until the model has learned
-   from at least 300 real observation logs.
-3. When the service cannot answer within 2 seconds, the figure shall be hidden, never guessed.
-4. The model card shall state the data, the metrics on a time split and an observer split, and
-   the comparison with the existing quality score.

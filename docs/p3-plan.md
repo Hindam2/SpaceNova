@@ -33,7 +33,7 @@ completion plan.
 | 8 | Dataset export with the citation block | `workspaces` |
 | 9 | Ground stations and bookings, with the overlap rule of A.9 | `stations` |
 | 10 | Vehicle designs and the component library | `vehicles` |
-| 11 | The handler that deletes a person's records, and an anonymised observation export | all |
+| 11 | The handler that deletes a person's records | all |
 | 12 | Dashboard panels by role | `dashboard` |
 | 13 | Tests for access control, immutability and booking conflicts | all |
 | 14 | The front-end modules switched to the server | `src/api/http` |
@@ -66,8 +66,8 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   browser's own plans. Until Person 4's route exists, task 14 lets that fixture read the plan
   through the plans module, so a plan saved on the server opens too.
 - **Observation log.** An entry keeps its object's name and its site (name and coordinates) as
-  they were when it was logged. Editing or deleting the site later leaves the log as it was, and
-  the anonymised export of task 11 has a site for every entry. A new entry also records how old
+  they were when it was logged. Editing or deleting the site later leaves the log as it was.
+  A new entry also records how old
   the newest element set was at the moment observed, which the fixture left empty and the
   accuracy study needs. The summary figures cover the whole log, whatever the filters, as in the
   fixture. An entry cannot be dated more than five minutes past the server's clock.
@@ -136,12 +136,6 @@ Every task brings its own tests. Task 13 adds the checks that run across modules
   somebody else's workspace stays: it is that workspace's sealed record, and the profile page
   says their name is shown on datasets they share. `bookings` joined P1's list of personal
   collections, so a booking left behind is logged.
-- **Anonymised export.** `GET /api/admin/observations/export` is every observer's log as CSV, for
-  the success model (P4). It has no ids, no site name or height, no equipment or notes, and each
-  site is rounded to whole degrees. The columns are a list of what may go out, so a field added
-  later stays in. An export is an administrative action, so it goes into the audit log (SRS
-  4.12.5). It shows under its own key, because adding it to `AUDIT_ACTIONS` would redraw the
-  seeded audit log.
 - **Dashboard panels.** Each role's panels read the modules its own pages read, so they follow
   each module's switch to the server: workspaces for a Researcher, stations and the decay
   estimates for an Engineer, and data sources and the audit log for an Admin. SRS 4.2.2 names
