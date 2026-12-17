@@ -98,12 +98,18 @@ export async function currentUser(userId) {
   return { data: userId ? await publicUser(userId) : null, meta: META };
 }
 
-/** Create an unverified Observer and mail the confirmation link. */
+/** Create an Observer who can sign in at once: sign-up asks for no confirmation code. */
 export async function register({ name, email, password, timezone }) {
-  const user = new User({ name, email, timezone, passwordHash: await hashPassword(password) });
+  const user = new User({
+    name,
+    email,
+    timezone,
+    passwordHash: await hashPassword(password),
+    status: 'active',
+    emailVerified: true,
+  });
   await saveUser(user);
-  inBackground(mailLink(user, 'verify'));
-  return { data: { user: toPublic(user), verificationRequired: true }, meta: META };
+  return { data: { user: toPublic(user) }, meta: META };
 }
 
 /* ------------------------------------------------------------ mailed links --- */

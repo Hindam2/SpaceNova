@@ -32,23 +32,19 @@ const sessionIdOf = (cookies) =>
 beforeEach(() => sendMail.mockClear());
 
 describe('registration', () => {
-  test('creates an Observer who can sign in only after opening the mailed link', async () => {
+  test('creates an Observer who can sign in at once, with no code to confirm', async () => {
     const email = 'new.person@example.org';
     const { body } = await register(newAccount(email)).expect(201);
-    expect(body.data.verificationRequired).toBe(true);
     expect(body.data.user).toMatchObject({
       email,
       role: 'user',
       timezone: 'Africa/Cairo',
-      emailVerified: false,
+      emailVerified: true,
     });
     expect(JSON.stringify(body)).not.toMatch(/hash/i);
 
-    const refused = await login(email, 'first-password-1').expect(403);
-    expect(refused.body.error.code).toBe('unverified');
-
-    await verify(await mailedToken(email)).expect(200);
     await login(email, 'first-password-1').expect(200);
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   test('falls back to UTC when the browser reports a timezone nobody knows', async () => {
@@ -104,11 +100,18 @@ describe('registration', () => {
   });
 });
 
-describe('the confirmation link', () => {
-  test('works once', async () => {
-    const email = 'once@example.org';
+describe('the confirmation link of an account made before sign-up stopped asking for one', () => {
+  const resend = (email) => api.post('/api/auth/resend-verification').send({ email }).expect(200);
+  /** An account as sign-up used to leave it, waiting for its address to be confirmed. */
+  const unconfirmed = async (email) => {
     await register(newAccount(email)).expect(201);
-    const token = await mailedToken(email);
+    await User.updateOne({ email }, { status: 'unverified', emailVerified: false });
+    await resend(email);
+    return mailedToken(email);
+  };
+
+  test('works once', async () => {
+    const token = await unconfirmed('once@example.org');
     await verify(token).expect(200);
     const { body } = await verify(token).expect(400);
     expect(body.error.code).toBe('bad_token');
@@ -116,8 +119,7 @@ describe('the confirmation link', () => {
 
   test('stops working after a day', async () => {
     const email = 'late@example.org';
-    await register(newAccount(email)).expect(201);
-    const token = await mailedToken(email);
+    const token = await unconfirmed(email);
     const { _id: userId } = await User.findOne({ email });
     const { expiresAt } = await EmailToken.findOne({ userId });
     expect((expiresAt - Date.now()) / 3_600_000).toBeCloseTo(24, 1);
@@ -127,7 +129,6 @@ describe('the confirmation link', () => {
   });
 
   test('is sent again on request, and the answer does not show who has an account', async () => {
-    const resend = (email) => api.post('/api/auth/resend-verification').send({ email }).expect(200);
     const answers = [
       await resend(UNVERIFIED),
       await resend(LAYLA),

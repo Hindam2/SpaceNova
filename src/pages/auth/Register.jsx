@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/primitives.jsx';
 import { Checkbox, Field, FormError, Input } from '../../components/ui/form.jsx';
 import { Banner } from '../../components/ui/feedback.jsx';
 import { Meter } from '../../components/ui/panel.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useAction } from '../../hooks/useApi.js';
 import { auth } from '../../api/index.js';
 
@@ -34,9 +35,15 @@ export default function Register() {
   const strength = useMemo(() => strengthOf(form.password), [form.password]);
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
-  const action = useAction((payload) => auth.register(payload), {
-    onSuccess: () => navigate('/verify-email', { state: { email: form.email } }),
-  });
+  const { login } = useAuth();
+  // A new account is active at once, so it is signed in straight away.
+  const action = useAction(
+    async (payload) => {
+      await auth.register(payload);
+      return login({ email: payload.email, password: payload.password });
+    },
+    { onSuccess: () => navigate('/app', { replace: true }) },
+  );
 
   const submit = (e) => {
     e.preventDefault();
@@ -70,7 +77,7 @@ export default function Register() {
           label="Email address"
           htmlFor="email"
           error={action.fieldErrors?.email}
-          hint="Used for verification, password reset and the alerts you choose to receive."
+          hint="Used for signing in, password reset and the alerts you choose to receive."
           required
         >
           <Input
