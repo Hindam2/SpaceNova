@@ -8,24 +8,13 @@
  */
 
 import { db } from '../mock/db.js';
-import { satrecFor, stateAt } from '../engine/propagate.js';
 import { freshnessOf } from '../engine/freshness.js';
-import { estimateDecay, DECAY_DISCLAIMER } from '../engine/decay.js';
+import { DECAY_DISCLAIMER } from '../engine/decay.js';
+import { decayEstimates, elementSetResiduals, RESIDUAL_NOTE } from '../engine/diagnostics.js';
 import { analyseVehicle, DELTA_V_TARGETS } from '../engine/vehicle.js';
 import { COMPONENTS, COMPONENT_KINDS, resolveStack } from '../mock/vehicles.js';
 import { slug } from '../lib/random.js';
 import { call, envelope, ApiError, comparator, matchesQuery, paginate } from './client.js';
-
-/** Great-circle distance between two geodetic points, in km. */
-function haversine(lat1, lon1, lat2, lon2) {
-  const toRad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * toRad;
-  const dLon = (lon2 - lon1) * toRad;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
-  return 6371.0088 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
-}
 
 export const engineering = {
   /** Element-set history with staleness diagnostics for one object. */
@@ -36,37 +25,6 @@ export const engineering = {
       if (!object) throw new ApiError('Object not found.', { status: 404, code: 'not_found' });
 
       const now = new Date();
-      const reference = object.elementSetHistory[0];
-      const referenceSatrec = satrecFor(reference.line1, reference.line2);
-      const referenceState = stateAt(referenceSatrec, now);
-
-      // Each older set is propagated to the same instant and compared with the
-      // newest one, giving a position difference that grows with epoch age.
-      const residuals = object.elementSetHistory.slice(1).map((set) => {
-        const satrec = satrecFor(set.line1, set.line2);
-        const state = stateAt(satrec, now);
-        const freshness = freshnessOf(set.epoch, now);
-        if (!state || !referenceState) {
-          return { elementSetId: set.id, epoch: set.epoch, freshness, positionErrorKm: null };
-        }
-        const dx = state.eci.x - referenceState.eci.x;
-        const dy = state.eci.y - referenceState.eci.y;
-        const dz = state.eci.z - referenceState.eci.z;
-        return {
-          elementSetId: set.id,
-          epoch: set.epoch,
-          epochAgeHours: freshness.ageHours,
-          freshness,
-          positionErrorKm: Math.sqrt(dx * dx + dy * dy + dz * dz),
-          groundErrorKm: haversine(
-            state.latitude, state.longitude,
-            referenceState.latitude, referenceState.longitude,
-          ),
-          altitudeErrorKm: state.altitudeKm - referenceState.altitudeKm,
-          predictedBandKm: freshness.estimatedErrorKm,
-        };
-      });
-
       return envelope(
         {
           object: {
@@ -74,11 +32,9 @@ export const engineering = {
             intlDes: object.intlDes, orbitClass: object.orbitClass,
           },
           sets: object.elementSetHistory.map((set) => ({ ...set, freshness: freshnessOf(set.epoch, now) })),
-          residuals,
-          referenceSetId: reference.id,
-          note:
-            'Residuals compare each older element set against the newest one propagated to the same instant. ' +
-            'They are an internal consistency measure, not a comparison against an independent ephemeris.',
+          residuals: elementSetResiduals(object.elementSetHistory, now),
+          referenceSetId: object.elementSetHistory[0].id,
+          note: RESIDUAL_NOTE,
         },
         { source: 'engine', sourceLabel: 'Computed by the propagation engine', kind: 'computed' },
       );
@@ -93,33 +49,10 @@ export const engineering = {
       const { f107, kp } = store.spaceWeather.current;
       const { q, status, sort = 'perigeeKm', direction = 'asc', page = 1, pageSize = 20 } = query;
 
-      let rows = store.objects
-        .map((object) => {
-          const estimate = estimateDecay({
-            meanMotion: object.elementSet.meanMotion,
-            eccentricity: object.eccentricity,
-            bstar: object.elementSet.bstar,
-            f107,
-            kp,
-            now,
-          });
-          return {
-            objectId: object.id,
-            name: object.name,
-            noradId: object.noradId,
-            orbitClass: object.orbitClass,
-            categoryLabel: object.categoryLabel,
-            type: object.type,
-            bstar: object.elementSet.bstar,
-            freshness: freshnessOf(object.elementSet.epoch, now),
-            ...estimate,
-          };
-        })
-        .filter((r) => r.orbitClass === 'LEO')
+      const rows = decayEstimates(store.objects, { f107, kp }, now)
         .filter((r) => matchesQuery(r, q, ['name', 'categoryLabel']))
-        .filter((r) => !status || status.length === 0 || status.includes(r.status));
-
-      rows = rows.sort(comparator(sort, direction));
+        .filter((r) => !status || status.length === 0 || status.includes(r.status))
+        .sort(comparator(sort, direction));
 
       return envelope(
         {

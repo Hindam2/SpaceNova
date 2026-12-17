@@ -438,3 +438,32 @@ export function verdictFor(analysis) {
     detail: `${(analysis.best.marginMs / 1000).toFixed(2)} km/s of margin in hand.`,
   };
 }
+
+/**
+ * The largest payload a stack still carries to a mission target (plan P5, task 5): the payload
+ * parts are replaced by one payload of the mass sought, found by bisection on the analysis above.
+ *
+ * @param {Array<object>} placed The stack, bottom first; its payload parts are ignored.
+ * @param {string} [targetKey] A key of DELTA_V_TARGETS.
+ * @returns {{ payloadKg: number, deltaVMs: number }|null} null when even an empty vehicle falls short.
+ */
+export function payloadCapacity(placed, targetKey = 'leo') {
+  const target = DELTA_V_TARGETS.find((t) => t.key === targetKey);
+  if (!target) return null;
+  const withPayload = (massKg) => [
+    ...placed.filter((p) => p.kind !== 'payload'),
+    { kind: 'payload', name: 'Payload', dryMassKg: massKg },
+  ];
+  const reaches = (massKg) => analyseVehicle(withPayload(massKg)).totalDeltaVMs >= target.deltaV;
+  if (!reaches(0)) return null;
+
+  let low = 0;
+  let high = 1000;
+  while (reaches(high) && high < 1e8) high *= 2;
+  while (high - low > 1) {
+    const mid = (low + high) / 2;
+    if (reaches(mid)) low = mid;
+    else high = mid;
+  }
+  return { payloadKg: Math.floor(low), deltaVMs: analyseVehicle(withPayload(low)).totalDeltaVMs };
+}

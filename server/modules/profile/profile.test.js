@@ -115,7 +115,7 @@ describe('DELETE /api/me', () => {
     const cookies = await signIn(email);
     await api.post('/api/auth/forgot-password').send({ email }).expect(200);
     await mailedToken(email);
-    // The assistant (P5) has no handler yet, so its records of the person stay and are logged.
+    // The assistant (P5) keeps conversations; its handler must remove them with the account.
     await mongoose.connection
       .collection('assistantconversations')
       .insertOne({ userId: 'layla-haddad' });
@@ -136,9 +136,12 @@ describe('DELETE /api/me', () => {
     expect(await User.findById(userId)).toBeNull();
     expect(await Session.countDocuments({ userId })).toBe(0);
     expect(await EmailToken.countDocuments({ userId })).toBe(0);
+    expect(
+      await mongoose.connection.collection('assistantconversations').countDocuments({ userId }),
+    ).toBe(0);
+    // Every track now has a handler, so no collection is left holding the person's records.
     const log = warn.mock.calls.flat().join('\n');
-    expect(log).toContain('assistantconversations');
-    for (const collection of ['locations', 'plans', 'observations'])
+    for (const collection of ['assistantconversations', 'locations', 'plans', 'observations'])
       expect(log).not.toContain(collection);
     warn.mockRestore();
   });

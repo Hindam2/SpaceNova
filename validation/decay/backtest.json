@@ -1,0 +1,26 @@
+[
+  {
+    "leadDays": 30,
+    "objects": 0,
+    "coverage": null,
+    "medianErrorDays": null,
+    "medianBiasDays": null,
+    "medianWindowDays": null
+  },
+  {
+    "leadDays": 10,
+    "objects": 0,
+    "coverage": null,
+    "medianErrorDays": null,
+    "medianBiasDays": null,
+    "medianWindowDays": null
+  },
+  {
+    "leadDays": 3,
+    "objects": 0,
+    "coverage": null,
+    "medianErrorDays": null,
+    "medianBiasDays": null,
+    "medianWindowDays": null
+  }
+]
