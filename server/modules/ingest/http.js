@@ -14,15 +14,20 @@ export class HttpError extends Error {
 }
 
 /**
- * Ask a provider once and return the body as JSON, or as text with { as: 'text' }.
+ * Ask a provider once and return the body as JSON, or as text with { as: 'text' }. With
+ * { as: 'session' } it returns { text, cookie }: the body and the cookies the provider set, ready
+ * to send back in a Cookie header (Space-Track's login).
  * Messages name the host and path only, because a query can hold an API key.
  */
-export async function httpGet(url, { as = 'json', method = 'GET', body, timeoutMs = 30_000 } = {}) {
+export async function httpGet(
+  url,
+  { as = 'json', method = 'GET', body, headers = {}, timeoutMs = 30_000 } = {},
+) {
   const { origin, pathname } = new URL(url);
   const response = await fetch(url, {
     method,
     body,
-    headers: { 'User-Agent': USER_AGENT },
+    headers: { 'User-Agent': USER_AGENT, ...headers },
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await response.text();
@@ -33,6 +38,13 @@ export async function httpGet(url, { as = 'json', method = 'GET', body, timeoutM
       response.status,
       retryAfter,
     );
+  }
+  if (as === 'session') {
+    const cookie = response.headers
+      .getSetCookie()
+      .map((value) => value.split(';')[0])
+      .join('; ');
+    return { text, cookie };
   }
   return as === 'text' ? text : parseJson(text);
 }

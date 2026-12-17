@@ -14,8 +14,14 @@ const SCHEMA = Joi.array()
   )
   .required();
 
+/** NORAD numbers per request: about 1,200 characters of address, well under the servers' limits. */
+const BATCH = 200;
+
 export default {
-  /** One request: the login form also takes the query, so no session cookie has to be kept. */
+  /**
+   * Log in, ask, log out. Space-Track no longer takes the query in the login form ("Single
+   * command deprecated"), so the login's session cookie is sent with the query.
+   */
   async fetch(get, { source, noradIds }) {
     const { SPACETRACK_USER: identity, SPACETRACK_PASSWORD: password } = process.env;
     if (!identity || !password) {
@@ -24,11 +30,36 @@ export default {
       );
     }
     if (!noradIds.length) return [];
-    const query = `${source.endpoint}/basicspacedata/query/class/gp/NORAD_CAT_ID/${noradIds.join(',')}/format/json`;
-    return get(`${source.endpoint}/ajaxauth/login`, {
+    const login = await get(`${source.endpoint}/ajaxauth/login`, {
       method: 'POST',
-      body: new URLSearchParams({ identity, password, query }),
+      body: new URLSearchParams({ identity, password }),
+      as: 'session',
     });
+    if (!login.cookie || /"Login"\s*:\s*"Failed"/.test(login.text)) {
+      throw new Error(
+        'Space-Track refused the login: check SPACETRACK_USER (the account email) and SPACETRACK_PASSWORD.',
+      );
+    }
+    const headers = { Cookie: login.cookie };
+    try {
+      // The catalog grows to thousands of objects, and one address with all their numbers is
+      // refused as too long (414), so they are asked for in batches.
+      const rows = [];
+      for (let i = 0; i < noradIds.length; i += BATCH) {
+        const batch = noradIds.slice(i, i + BATCH).join(',');
+        rows.push(
+          ...(await get(
+            `${source.endpoint}/basicspacedata/query/class/gp/NORAD_CAT_ID/${batch}/format/json`,
+            { headers },
+          )),
+        );
+      }
+      // One element set per object, should a batch answer an object twice.
+      return [...new Map(rows.map((row) => [row.NORAD_CAT_ID, row])).values()];
+    } finally {
+      // Ends the session at Space-Track; a failed logout does not spoil the answer.
+      await get(`${source.endpoint}/ajaxauth/logout`, { headers, as: 'text' }).catch(() => {});
+    }
   },
 
   validate(raw) {
