@@ -4,7 +4,7 @@ import { requireCapability } from '../../lib/auth-context.js';
 import { answer } from '../../lib/envelope.js';
 import { ApiError } from '../../lib/errors.js';
 import { validate } from '../../lib/validate.js';
-import { detailQuery, predictBody, successBody } from './schema.js';
+import { detailQuery, predictBody } from './schema.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -41,11 +41,4 @@ router.get(
   ...observer,
   validate(detailQuery, 'query'),
   answer((req) => service.detail(req.user, req.params.objectId, req.input)),
-);
-
-router.post(
-  '/ai/pass-success',
-  ...observer,
-  validate(successBody, 'body'),
-  answer((req) => service.successChance(req.user, req.input)),
 );

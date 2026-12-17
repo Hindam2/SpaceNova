@@ -112,8 +112,6 @@ that uses it never deals with the difference.
 | Interface | Adapters | Where |
 | --- | --- | --- |
 | An outside data provider (`fetch`, `validate`, `normalise`) | CelesTrak, Space-Track, Launch Library, NOAA SWPC, NASA DONKI, Open-Meteo | `server/modules/ingest/adapters/` |
-| The assistant's tools (`search_objects`, `next_passes`…) | `serverAdapter`, which turns the server's services into tools | `server/modules/assistant/adapter.js` |
-| The AI model (`step`: one answer, with tools and streaming) | `claudeAdapter`, and `openAIAdapter` for Gemini, OpenAI, Groq and others | `ai/assistant/model.js` |
 
 ### Singleton: one shared instance
 
@@ -124,7 +122,6 @@ Things the whole server needs exactly one of are made once and shared.
 | `config`, the settings from `.env` | `server/lib/config.js` | When the server starts |
 | The database connection | `server/lib/db.js` (Mongoose keeps one per process) | `connectDb()` at start |
 | The Express app | `getApp()` in `server/app.js` | The first time it is asked for |
-| The AI model | `getModel()` in `ai/assistant/model.js` | The first time someone asks the assistant |
 
 Everything else is plain functions, layered the same way in every module: a route calls one
 service function, which returns `{ data, meta }` (see [server/README.md](server/README.md)).

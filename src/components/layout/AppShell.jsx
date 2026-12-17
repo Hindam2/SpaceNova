@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Check, ChevronDown, LogOut, MapPin, Menu, Moon, PanelLeftClose,
-  PanelLeftOpen, Ruler, Sparkles, Sun, UserCog, X,
+  PanelLeftOpen, Ruler, Sun, UserCog, X,
 } from 'lucide-react';
-import { AssistantDrawer } from '../assistant/AssistantDrawer.jsx';
 import { cn } from '../../lib/cn.js';
 import { Brand } from './Brand.jsx';
 import { NAV_GROUPS } from './nav-config.js';
@@ -164,7 +163,6 @@ function TopBar({ onToggleSidebar, onOpenMobile, collapsed }) {
   const { activeLocation, locations, setActiveLocationId, preferences, setPreference } = useSettings();
   const navigate = useNavigate();
   const toast = useToast();
-  const [askOpen, setAskOpen] = useState(false);
 
   const sky = useApi(() => eventsApi.skyNow(activeLocation), [activeLocation?.id], {
     enabled: !!activeLocation,
@@ -209,12 +207,6 @@ function TopBar({ onToggleSidebar, onOpenMobile, collapsed }) {
             <span className="text-2xs text-ink-faint">UTC</span>
           </span>
         </Tooltip>
-
-        {/* The assistant (P5): every signed-in role can ask; the tools follow the role. */}
-        <Button size="sm" variant="secondary" icon={Sparkles} onClick={() => setAskOpen(true)}>
-          <span className="hidden sm:inline">Ask SpaceNova</span>
-        </Button>
-        <AssistantDrawer open={askOpen} onClose={() => setAskOpen(false)} />
 
         {/* Active observer location. Every look angle and pass on screen is
             relative to this, so it belongs in the chrome and not in a form. */}

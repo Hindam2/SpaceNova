@@ -5,7 +5,6 @@
 
 import adminAccounts from './admin.js';
 import adminData from './admin-data.js';
-import assistantApi from './assistant.js';
 import authApi from './auth.js';
 import catalogApi from './catalog.js';
 import engineeringApi from './engineering.js';
@@ -22,7 +21,6 @@ import workspacesApi from './workspaces.js';
 export const demoSignIn = import.meta.env.DEV;
 
 export const admin = { ...adminAccounts, ...adminData };
-export const assistant = assistantApi;
 export const auth = authApi;
 export const catalog = catalogApi;
 export const engineering = engineeringApi;

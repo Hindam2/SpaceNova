@@ -1,5 +1,4 @@
 import { ApiError } from '../../lib/errors.js';
-import { deleteUserData as assistantData } from '../assistant/service.js';
 import { User } from '../auth/schema.js';
 import {
   passwordMatches,
@@ -15,14 +14,7 @@ import { deleteUserData as vehicleData } from '../vehicles/service.js';
 import { deleteUserData as workspaceData } from '../workspaces/service.js';
 
 /** Every module that keeps a person's records. Add a module here when it starts keeping some. */
-const PERSONAL_DATA = [
-  assistantData,
-  locationData,
-  observationData,
-  stationData,
-  vehicleData,
-  workspaceData,
-];
+const PERSONAL_DATA = [locationData, observationData, stationData, vehicleData, workspaceData];
 
 const META = { sourceLabel: 'Your profile' };
 

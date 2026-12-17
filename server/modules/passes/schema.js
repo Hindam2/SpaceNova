@@ -26,20 +26,3 @@ export const detailQuery = Joi.object({
 });
 
 /** The fields of a predicted pass the success estimate reads. A screen sends what it already has. */
-const passFields = Joi.object({
-  id: Joi.string().max(200).required(),
-  tca: Joi.date().iso().required(),
-  maxElevation: Joi.number().min(-90).max(90).required(),
-  azimuthTca: Joi.number().min(0).max(360).required(),
-  durationSeconds: Joi.number().min(0).max(86400).required(),
-  magnitude: Joi.number().allow(null),
-  sunElevation: Joi.number().min(-90).max(90).required(),
-  cloudCover: Joi.number().min(0).max(1).allow(null),
-  freshness: Joi.object({ ageHours: Joi.number().allow(null) }).unknown(true),
-}).unknown(true);
-
-/** POST /api/ai/pass-success */
-export const successBody = Joi.object({
-  locationId: id,
-  passes: Joi.array().items(passFields).min(1).max(200).required(),
-});

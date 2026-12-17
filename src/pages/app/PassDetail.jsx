@@ -15,8 +15,6 @@ import {
 } from '../../components/data/badges.jsx';
 import { useApi, useClock } from '../../hooks/useApi.js';
 import { passes as passesApi } from '../../api/index.js';
-import { ChanceOfSeeing } from '../../components/data/ChanceOfSeeing.jsx';
-import { useSuccessChance } from '../../hooks/useSuccessChance.js';
 import { useSettings } from '../../context/SettingsContext.jsx';
 import {
   age, compass, dateShort, deg, duration, km, kms, mag, num, percent, timeShort,
@@ -34,10 +32,6 @@ export default function PassDetail() {
     [objectId, aos, activeLocation?.id],
     { enabled: !!activeLocation },
   );
-
-  // "Will I see it?" (AI 1), when the model service answers. Called before the early returns below.
-  const detailPasses = useMemo(() => (data?.pass ? [data.pass] : []), [data]);
-  const chance = useSuccessChance(detailPasses, activeLocation?.id);
 
   const chartData = useMemo(
     () =>
@@ -77,7 +71,6 @@ export default function PassDetail() {
           <>
             <VisibilityBadge visibility={pass.visibility} />
             <QualityBadge band={pass.scoreBand} score={pass.score} degraded={pass.scoreDegraded} />
-            <ChanceOfSeeing probability={chance.byPass.get(pass.id)} info={chance.info} long />
             <EclipseBadge state={pass.eclipseState} />
             <MagnitudeBadge magnitude={pass.magnitude} magnitudeClass={pass.magnitudeClass} />
             <FreshnessBadge freshness={pass.freshness} />

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { api } from '../../test/helpers.js';
 
 /* Pass prediction on the server (P4), against the seeded catalog and locations. */
@@ -9,11 +9,6 @@ const ISS = '25544-iss-zarya';
 const NILESAT = '52778-nilesat-301';
 const as = (request, user = OBSERVER) => request.set('X-Dev-User', user);
 const predict = (body, user) => as(api.post('/api/passes/predict').send(body), user);
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-});
 
 describe('POST /api/passes/predict', () => {
   test('predicts the passes over the default location, with the thresholds used', async () => {
@@ -93,65 +88,5 @@ describe('GET /api/passes/:objectId', () => {
     const { body } = await as(api.get(`/api/passes/${ISS}`).query({ aos: gone })).expect(404);
     expect(body.error.code).toBe('expired');
     await as(api.get(`/api/passes/${ISS}`)).expect(400);
-  });
-});
-
-describe('POST /api/ai/pass-success', () => {
-  const pass = {
-    id: 'p1',
-    tca: '2026-12-20T17:40:00Z',
-    maxElevation: 55,
-    azimuthTca: 190,
-    durationSeconds: 400,
-    magnitude: -2.5,
-    sunElevation: -15,
-    cloudCover: 0.2,
-    freshness: { ageHours: 20 },
-  };
-  const ask = (body) => as(api.post('/api/ai/pass-success').send(body));
-
-  test('passes the features to the model service and labels its answer as an estimate', async () => {
-    vi.stubEnv('ML_URL', 'http://ml.test');
-    const fetch = vi.fn(async () =>
-      Response.json({
-        modelVersion: 'pass-success-test',
-        probabilities: [0.72],
-        experimental: true,
-        realLogCount: 26,
-      }),
-    );
-    vi.stubGlobal('fetch', fetch);
-
-    const { body } = await ask({ passes: [pass] }).expect(200);
-    expect(body.meta).toMatchObject({ kind: 'estimated', modelVersion: 'pass-success-test' });
-    expect(body.data).toMatchObject({
-      available: true,
-      label: 'AI estimate',
-      experimental: true,
-      estimates: [{ passId: 'p1', probability: 0.72 }],
-    });
-    const [url, init] = fetch.mock.calls[0];
-    expect(url).toBe('http://ml.test/v1/pass-success');
-    const sent = JSON.parse(init.body);
-    expect(sent.features).toContain('moonSeparation');
-    // Bortle class 7.2 comes from the stored Cairo rooftop location.
-    expect(sent.rows[0][sent.features.indexOf('bortleClass')]).toBe(7.2);
-  });
-
-  test('hides the figure when the service is down, instead of failing the screen', async () => {
-    vi.stubEnv('ML_URL', 'http://ml.test');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new Error('down');
-      }),
-    );
-    const { body } = await ask({ passes: [pass] }).expect(200);
-    expect(body.data).toMatchObject({ available: false, estimates: [] });
-    expect(body.meta.degraded).toBe(true);
-  });
-
-  test('refuses a pass without its features', async () => {
-    await ask({ passes: [{ id: 'p1' }] }).expect(400);
   });
 });

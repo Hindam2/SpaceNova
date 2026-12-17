@@ -1,4 +1,3 @@
-import { FEATURES, passFeatures } from '../../../src/engine/pass-features.js';
 import {
   cloudLookup,
   passDetail,
@@ -124,63 +123,5 @@ export async function detail(user, objectId, { aos, locationId }, now = new Date
       },
       inputs: { elementSets: meta, cloudForecast: cloud?.meta ?? null },
     },
-  };
-}
-
-/* ------------------------------------------------------------ AI 1 --- */
-
-const MODEL = {
-  source: 'pass-success-model',
-  sourceLabel: 'Pass-success model',
-  kind: 'estimated',
-};
-/** The success estimate is a nice-to-have: past this, the screen shows the pass without it. */
-const ML_TIMEOUT_MS = 2000;
-
-/**
- * "Will I see it?": the model's chance that the observer really sees each pass. The figure is
- * hidden, not guessed, whenever the model service cannot answer.
- */
-export async function successChance(user, { locationId, passes }) {
-  const location = await locationOrFail(user.id, locationId);
-  const rows = passes.map((pass) => passFeatures(pass, location));
-  const mlUrl = process.env.ML_URL;
-  const hidden = (reason) => ({
-    data: { available: false, reason, estimates: [] },
-    meta: { ...MODEL, degraded: true, degradedReason: reason },
-  });
-  if (!mlUrl) return hidden('The model service is not configured (ML_URL).');
-
-  let answer;
-  try {
-    const response = await fetch(`${mlUrl}/v1/pass-success`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        features: FEATURES,
-        rows: rows.map((row) => FEATURES.map((name) => row[name])),
-      }),
-      signal: AbortSignal.timeout(ML_TIMEOUT_MS),
-    });
-    if (!response.ok) return hidden('The model service did not answer.');
-    answer = await response.json();
-  } catch {
-    return hidden('The model service cannot be reached.');
-  }
-
-  return {
-    data: {
-      available: true,
-      modelVersion: answer.modelVersion,
-      // Until the model has learned from enough real logs it is marked experimental (plan task 11).
-      experimental: answer.experimental,
-      realLogCount: answer.realLogCount,
-      label: 'AI estimate',
-      estimates: passes.map((pass, i) => ({
-        passId: pass.id,
-        probability: answer.probabilities[i],
-      })),
-    },
-    meta: { ...MODEL, modelVersion: answer.modelVersion },
   };
 }

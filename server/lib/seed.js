@@ -28,8 +28,6 @@ const EMPTY = [
   'provenancerecords',
   'cacheentries',
   'invitations',
-  'assistantconversations',
-  'assistantusage',
 ];
 
 /**
