@@ -25,7 +25,6 @@ const ROUTES = [
   ['observe', 'get', '/api/observations'],
   ['observe', 'post', '/api/observations'],
   ['observe', 'delete', '/api/observations/none'],
-  ['admin', 'get', '/api/admin/observations/export'],
   ['research', 'get', '/api/workspaces'],
   ['research', 'post', '/api/workspaces'],
   ['research', 'get', '/api/workspaces/none'],

@@ -1,6 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { csvText } from '../../../src/lib/download.js';
-import { writeAudit } from '../../lib/audit.js';
 import { ApiError } from '../../lib/errors.js';
 import { findPage, textFilter } from '../../lib/query.js';
 import { ElementSet, SpaceObject } from '../catalog/schema.js';
@@ -129,44 +127,4 @@ export async function removeEntry(userId, id) {
 /** Delete this person's records in this module. Account deletion calls it (profile/service.js). */
 export async function deleteUserData(userId) {
   await Observation.deleteMany({ userId });
-}
-
-/** The columns of the anonymised log. Ids, the site's name and height, and free text stay out. */
-const ANONYMOUS = [
-  'observedAt',
-  'objectId',
-  'objectName',
-  'noradId',
-  'outcome',
-  'predictedMaxElevation',
-  'observedMaxElevation',
-  'acquisitionErrorSeconds',
-  'estimatedMagnitude',
-  'magnitude',
-  'cloudCover',
-  'seeing',
-  'elementSetAgeHours',
-  'latitude',
-  'longitude',
-].map((key) => ({ header: key, key }));
-
-/**
- * Every observer's log as CSV, for the success model, with each site to whole degrees. An
- * administrative action, so it is in the audit log (SRS 4.12.5).
- */
-export async function anonymisedLog(actorId) {
-  const entries = await Observation.find().sort({ observedAt: 1, _id: 1 }).lean();
-  const rows = entries.map(({ observedAt, site, ...entry }) => ({
-    ...entry,
-    observedAt: observedAt.toISOString(),
-    latitude: Math.round(site.latitude),
-    longitude: Math.round(site.longitude),
-  }));
-  await writeAudit({
-    actorId,
-    action: 'observations.export',
-    targetRef: 'observations',
-    detail: `Exported ${rows.length} log entries for the success model, without ids or names, sites to whole degrees.`,
-  });
-  return { filename: 'observations-anonymised.csv', text: csvText(rows, ANONYMOUS) };
 }

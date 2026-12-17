@@ -1,8 +1,6 @@
 import { expect, test } from 'vitest';
 import { db } from '../../../src/mock/db.js';
 import { as } from '../../test/helpers.js';
-import { AuditEntry } from '../../lib/audit.js';
-import { Observation } from './schema.js';
 
 /* The observation log (SRS 5.5): each person's own entries, filtered and summed up. */
 
@@ -160,33 +158,6 @@ test('only its owner deletes an entry', async () => {
   await chen.delete('/api/observations/obs-8').expect(404);
   await layla.delete('/api/observations/obs-8').expect(200);
   await layla.delete('/api/observations/obs-8').expect(404);
-});
-
-test('an administrator exports every log entry with nothing that names a person', async () => {
-  const { headers, text } = await as('omar-farouk')
-    .get('/api/admin/observations/export')
-    .expect(200);
-  expect(headers['content-type']).toBe('text/csv; charset=utf-8');
-  expect(headers['content-disposition']).toBe('attachment; filename=observations-anonymised.csv');
-
-  const [header, ...lines] = text.split('\r\n');
-  expect(header).toBe(
-    'observedAt,objectId,objectName,noradId,outcome,predictedMaxElevation,observedMaxElevation,' +
-      'acquisitionErrorSeconds,estimatedMagnitude,magnitude,cloudCover,seeing,elementSetAgeHours,' +
-      'latitude,longitude',
-  );
-  const entries = await Observation.find().lean();
-  expect(lines).toHaveLength(entries.length);
-  for (const line of lines) expect(line).toMatch(/,-?\d+,-?\d+$/);
-  for (const { _id, userId, locationId, site, equipment, notes } of entries) {
-    for (const personal of [_id, userId, locationId, site.name, equipment, notes].filter(Boolean))
-      expect(text).not.toContain(personal);
-  }
-
-  const entry = await AuditEntry.findOne({ action: 'observations.export' }).lean();
-  expect(entry).toMatchObject({ actorId: 'omar-farouk', targetRef: 'observations' });
-  await as('layla-haddad').get('/api/admin/observations/export').expect(403);
-  await as(null).get('/api/admin/observations/export').expect(401);
 });
 
 test('a time without a zone is UTC, as the form says', async () => {
