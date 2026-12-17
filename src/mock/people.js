@@ -104,8 +104,8 @@ export function buildUsers(now = new Date()) {
       email: `${handle}@example.org`,
       role,
       roleLabel: ROLES[role].label,
-      status: i === 11 ? 'suspended' : i === 19 ? 'unverified' : 'active',
-      emailVerified: i !== 19,
+      status: i === 11 ? 'suspended' : 'active',
+      emailVerified: true,
       institution: random.pick(INSTITUTIONS),
       timezone: random.pick([
         'Africa/Cairo', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo',

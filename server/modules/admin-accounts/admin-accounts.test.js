@@ -8,6 +8,9 @@ const list = (query = {}) => api.get('/api/admin/users').query(query).set('X-Dev
 const change = (id, body) =>
   api.patch(`/api/admin/users/${id}`).set('X-Dev-User', ADMIN).send(body);
 const audited = (targetRef, detail) => AuditEntry.findOne({ actorId: ADMIN, targetRef, detail });
+/** Mei Tanaka as an account made before sign-up stopped asking for a confirmation. */
+const unconfirmMei = () =>
+  User.updateOne({ _id: 'mei-tanaka' }, { status: 'unverified', emailVerified: false });
 
 describe('GET /api/admin/users', () => {
   test('is for an Admin only', async () => {
@@ -29,6 +32,7 @@ describe('GET /api/admin/users', () => {
 
   test('searches the name, address and institution, and filters by role and status', async () => {
     const ids = async (query) => (await list(query).expect(200)).body.data.rows.map(({ id }) => id);
+    await unconfirmMei();
     expect(await ids({ q: 'LAYLA' })).toEqual(['layla-haddad']);
     expect(await ids({ role: 'admin' })).toEqual(['elena-vasquez', 'omar-farouk']);
     expect(await ids({ status: ['suspended', 'unverified'] })).toEqual([
@@ -78,6 +82,7 @@ describe('PATCH /api/admin/users/:id', () => {
   });
 
   test('does not confirm an address by reinstating the account', async () => {
+    await unconfirmMei();
     await change('mei-tanaka', { status: 'suspended' }).expect(200);
     const { body } = await change('mei-tanaka', { status: 'active' }).expect(200);
     expect(body.data).toMatchObject({ status: 'unverified', emailVerified: false });

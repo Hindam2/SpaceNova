@@ -23,6 +23,9 @@ const login = (email, secret = password) =>
 const verify = (token) => api.post('/api/auth/verify-email').send({ token });
 const me = (cookies) => api.get('/api/auth/me').set('Cookie', cookies);
 const refresh = (cookies) => api.post('/api/auth/refresh').set('Cookie', cookies);
+/** An account as sign-up used to leave it, waiting for its address to be confirmed. */
+const unconfirm = (email) =>
+  User.updateOne({ email }, { status: 'unverified', emailVerified: false });
 
 /** One cookie out of the text cookiesOf returns. */
 const only = (cookies, name) => cookies.split('; ').find((cookie) => cookie.startsWith(`${name}=`));
@@ -102,10 +105,9 @@ describe('registration', () => {
 
 describe('the confirmation link of an account made before sign-up stopped asking for one', () => {
   const resend = (email) => api.post('/api/auth/resend-verification').send({ email }).expect(200);
-  /** An account as sign-up used to leave it, waiting for its address to be confirmed. */
   const unconfirmed = async (email) => {
     await register(newAccount(email)).expect(201);
-    await User.updateOne({ email }, { status: 'unverified', emailVerified: false });
+    await unconfirm(email);
     await resend(email);
     return mailedToken(email);
   };
@@ -129,6 +131,7 @@ describe('the confirmation link of an account made before sign-up stopped asking
   });
 
   test('is sent again on request, and the answer does not show who has an account', async () => {
+    await unconfirm(UNVERIFIED);
     const answers = [
       await resend(UNVERIFIED),
       await resend(LAYLA),
@@ -161,6 +164,7 @@ describe('sign-in', () => {
   });
 
   test('refuses a suspended and an unverified account, each with its own code', async () => {
+    await unconfirm(UNVERIFIED);
     expect((await login(SUSPENDED).expect(403)).body.error.code).toBe('suspended');
     expect((await login(UNVERIFIED).expect(403)).body.error.code).toBe('unverified');
     // The state of an account is only told to somebody who knows its password.

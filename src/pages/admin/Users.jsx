@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Ban, CheckCircle2, Mail, ShieldCheck, Users as UsersIcon } from 'lucide-react';
+import { Ban, ShieldCheck, Users as UsersIcon } from 'lucide-react';
 import { Grid, PageHeader, Panel, PanelBody, PanelFooter, StatTile } from '../../components/ui/panel.jsx';
 import { DataTable, FilterChips, Pagination, Toolbar } from '../../components/ui/table.jsx';
 import { SearchInput, Select } from '../../components/ui/form.jsx';
-import { Avatar, Badge, Button, Tag } from '../../components/ui/primitives.jsx';
+import { Avatar, Button, Tag } from '../../components/ui/primitives.jsx';
 import { ConfirmDialog } from '../../components/ui/overlay.jsx';
 import { EmptyState, ErrorState, InlineNote, useToast } from '../../components/ui/feedback.jsx';
 import { SourceTag } from '../../components/data/source.jsx';
@@ -49,7 +49,7 @@ export default function AdminUsers() {
         meta={users.meta ? <SourceTag meta={users.meta} /> : null}
       />
 
-      <Grid cols={4}>
+      <Grid cols={3}>
         <StatTile label="Accounts" value={num(users.data?.total ?? 0)} icon={UsersIcon} />
         <StatTile
           label="Administrators"
@@ -57,12 +57,6 @@ export default function AdminUsers() {
           tone="warn"
           icon={ShieldCheck}
           hint="In the current view"
-        />
-        <StatTile
-          label="Unverified"
-          value={num(rows.filter((u) => !u.emailVerified).length)}
-          icon={Mail}
-          hint="Cannot sign in until confirmed"
         />
         <StatTile
           label="Suspended"
@@ -96,7 +90,6 @@ export default function AdminUsers() {
             label="State"
             options={[
               { value: 'active', label: 'Active' },
-              { value: 'unverified', label: 'Unverified' },
               { value: 'suspended', label: 'Suspended' },
             ]}
             selected={status}
@@ -149,21 +142,6 @@ export default function AdminUsers() {
               ),
             },
             { key: 'status', header: 'State', render: (u) => <StatusBadge status={u.status} /> },
-            {
-              key: 'emailVerified',
-              header: 'Email',
-              hideBelow: 'md',
-              render: (u) =>
-                u.emailVerified ? (
-                  <Badge tone="good" size="sm" icon={CheckCircle2}>
-                    Confirmed
-                  </Badge>
-                ) : (
-                  <Badge tone="warn" size="sm">
-                    Pending
-                  </Badge>
-                ),
-            },
             { key: 'lastSeenAt', header: 'Last seen', mono: true, hideBelow: 'lg', render: (u) => age(u.lastSeenAt) },
             { key: 'createdAt', header: 'Joined', mono: true, hideBelow: 'xl', render: (u) => dateShort(u.createdAt) },
             {
