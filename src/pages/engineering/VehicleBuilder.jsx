@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle, ArrowDown, ArrowUp, Blocks, CheckCircle2, Flame, Fuel, Gauge,
@@ -18,6 +18,9 @@ import { engineering } from '../../api/index.js';
 import { analyseVehicle, verdictFor, G0 } from '../../engine/vehicle.js';
 import { vehicleGeometry } from '../../engine/vehicle-geometry.js';
 import { cn } from '../../lib/cn.js';
+
+// Loaded only when someone presses Launch, so the builder itself stays as light as before.
+const LaunchAnimation = lazy(() => import('../../components/vehicle/LaunchAnimation.jsx'));
 import { num, duration, percent } from '../../lib/format.js';
 
 /** Tonnes when the number is large enough to deserve them, kilograms below. */
@@ -205,6 +208,7 @@ export default function VehicleBuilder() {
     else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   }, [expanded]);
   const [confirmNew, setConfirmNew] = useState(false);
+  const [launching, setLaunching] = useState(false);
   const [removing, setRemoving] = useState(null);
 
   const componentsById = useMemo(() => {
@@ -465,6 +469,15 @@ export default function VehicleBuilder() {
         <div className="flex shrink-0 items-center gap-1.5 border-l border-line/70 pl-3">
           <Button size="xs" variant="ghost" onClick={() => (dirty ? setConfirmNew(true) : startFresh())}>
             New
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            icon={Rocket}
+            disabled={analysis.stages.length === 0}
+            onClick={() => setLaunching(true)}
+          >
+            Launch
           </Button>
           <Button
             size="xs"
@@ -1024,6 +1037,17 @@ export default function VehicleBuilder() {
         confirmLabel="Discard and start fresh"
         tone="danger"
       />
+
+      {launching && (
+        <Suspense fallback={null}>
+          <LaunchAnimation
+            analysis={analysis}
+            layout={layout}
+            name={name || 'Unsaved design'}
+            onClose={() => setLaunching(false)}
+          />
+        </Suspense>
+      )}
 
       <ConfirmDialog
         open={!!removing}
