@@ -181,11 +181,33 @@ async function addCache(entries, { source, settings, retrievedAt }) {
   }
 }
 
+/**
+ * Fill an object's country and launch date from a provider, only where the field is still empty
+ * and no Admin has corrected it, so a correction always wins.
+ */
+async function addObjectDetails(details) {
+  const ops = details.flatMap(({ noradId, country, launchDate }) =>
+    [
+      ['country', country],
+      ['launchDate', launchDate],
+    ]
+      .filter(([, value]) => value)
+      .map(([field, value]) => ({
+        updateOne: {
+          filter: { noradId, [field]: null, correctedFields: { $ne: field } },
+          update: { $set: { [field]: value } },
+        },
+      })),
+  );
+  if (ops.length) await SpaceObject.bulkWrite(ops);
+}
+
 /** Store the records of one run, each new or changed one with its provenance. Returns how many there were. */
 export async function store(
-  { objects = [], elementSets = [], launches = [], samples = [], cache = [] },
+  { objects = [], objectDetails = [], elementSets = [], launches = [], samples = [], cache = [] },
   run,
 ) {
+  await addObjectDetails(objectDetails);
   const refs = [
     ...(await addObjects(objects)),
     ...(await addElementSets(elementSets, run)),
