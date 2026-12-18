@@ -102,9 +102,9 @@ export default function ObjectDetail() {
             ]}
           />
         }
-        description={`${row.categoryLabel} operated by ${row.operator}. Launched ${dateShort(
-          row.launchDate,
-        )} from the ${row.country} registry.`}
+        description={`${row.categoryLabel} operated by ${row.operator || 'an unknown operator'}. Launched ${
+          row.launchDate ? dateShort(row.launchDate) : 'on an unknown date'
+        } from the ${row.country || 'unknown'} registry.`}
         meta={
           <>
             <OrbitBadge orbitClass={row.orbitClass} />
