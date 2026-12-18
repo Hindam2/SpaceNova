@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="770" viewBox="0 0 1320 770"><rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="520.0" y="30.0" width="300.0" height="700.0" rx="6" fill="#e8f0fa" stroke="#3d4450" stroke-width="1.2"/>
+<text x="670.0" y="372.3" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#1f2328">SpaceNova</text>
+<text x="670.0" y="400.9" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">Web application: React front end in the</text>
+<text x="670.0" y="415.2" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">browser, Express API, MongoDB</text>
+<circle cx="70" cy="49" r="9" fill="#fff" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="58" x2="70" y2="80" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="56" y1="66" x2="84" y2="66" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="80" x2="59" y2="96" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="80" x2="81" y2="96" stroke="#3d4450" stroke-width="1.4"/>
+<text x="70.0" y="112.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Guest</text>
+<path d="M108.0,68.0 L520.0,68.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M509.0,62.5 L520.0,68.0 L509.0,73.5 Z" fill="#3d4450"/>
+<path d="M119.0,73.5 L108.0,68.0 L119.0,62.5 Z" fill="#3d4450"/>
+<text x="130.0" y="60.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">searches, sign-up with a role  →</text>
+<text x="130.0" y="86.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">←  catalog, launches, live preview</text>
+<circle cx="70" cy="189" r="9" fill="#fff" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="198" x2="70" y2="220" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="56" y1="206" x2="84" y2="206" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="220" x2="59" y2="236" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="220" x2="81" y2="236" stroke="#3d4450" stroke-width="1.4"/>
+<text x="70.0" y="252.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Observer (User)</text>
+<path d="M108.0,208.0 L520.0,208.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M509.0,202.5 L520.0,208.0 L509.0,213.5 Z" fill="#3d4450"/>
+<path d="M119.0,213.5 L108.0,208.0 L119.0,202.5 Z" fill="#3d4450"/>
+<text x="130.0" y="200.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">locations, log entries  →</text>
+<text x="130.0" y="226.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">←  positions, passes</text>
+<circle cx="70" cy="329" r="9" fill="#fff" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="338" x2="70" y2="360" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="56" y1="346" x2="84" y2="346" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="360" x2="59" y2="376" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="360" x2="81" y2="376" stroke="#3d4450" stroke-width="1.4"/>
+<text x="70.0" y="392.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Researcher</text>
+<path d="M108.0,348.0 L520.0,348.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M509.0,342.5 L520.0,348.0 L509.0,353.5 Z" fill="#3d4450"/>
+<path d="M119.0,353.5 L108.0,348.0 L119.0,342.5 Z" fill="#3d4450"/>
+<text x="130.0" y="340.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">queries, uploads, notes, invitations  →</text>
+<text x="130.0" y="366.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">←  datasets, exports with citations</text>
+<circle cx="70" cy="469" r="9" fill="#fff" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="478" x2="70" y2="500" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="56" y1="486" x2="84" y2="486" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="500" x2="59" y2="516" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="500" x2="81" y2="516" stroke="#3d4450" stroke-width="1.4"/>
+<text x="70.0" y="532.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Engineer</text>
+<path d="M108.0,488.0 L520.0,488.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M509.0,482.5 L520.0,488.0 L509.0,493.5 Z" fill="#3d4450"/>
+<path d="M119.0,493.5 L108.0,488.0 L119.0,482.5 Z" fill="#3d4450"/>
+<text x="130.0" y="480.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">stations, bookings, vehicle designs  →</text>
+<text x="130.0" y="506.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">←  conflicts, vehicle analysis</text>
+<circle cx="70" cy="609" r="9" fill="#fff" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="618" x2="70" y2="640" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="56" y1="626" x2="84" y2="626" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="640" x2="59" y2="656" stroke="#3d4450" stroke-width="1.4"/>
+<line x1="70" y1="640" x2="81" y2="656" stroke="#3d4450" stroke-width="1.4"/>
+<text x="70.0" y="672.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Admin</text>
+<path d="M108.0,628.0 L520.0,628.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M509.0,622.5 L520.0,628.0 L509.0,633.5 Z" fill="#3d4450"/>
+<path d="M119.0,633.5 L108.0,628.0 L119.0,622.5 Z" fill="#3d4450"/>
+<text x="130.0" y="620.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">roles, thresholds, source controls  →</text>
+<text x="130.0" y="646.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">←  source health, audit log</text>
+<rect x="1060.0" y="40.0" width="230.0" height="50.0" rx="6" fill="#fff8ec" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1175.0" y="68.6" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Celestrak</text>
+<path d="M820.0,65.0 L1060.0,65.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M831.0,70.5 L820.0,65.0 L831.0,59.5 Z" fill="#3d4450"/>
+<text x="838.0" y="58.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">element sets</text>
+<rect x="1060.0" y="118.0" width="230.0" height="50.0" rx="6" fill="#fff8ec" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1175.0" y="146.6" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Space-Track.org</text>
+<path d="M820.0,143.0 L1060.0,143.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M831.0,148.5 L820.0,143.0 L831.0,137.5 Z" fill="#3d4450"/>
+<text x="838.0" y="136.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">catalog, element-set history</text>
+<rect x="1060.0" y="196.0" width="230.0" height="50.0" rx="6" fill="#fff8ec" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1175.0" y="216.8" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Launch Library 2 (The Space</text>
+<text x="1175.0" y="232.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Devs)</text>
+<path d="M820.0,221.0 L1060.0,221.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M831.0,226.5 L820.0,221.0 L831.0,215.5 Z" fill="#3d4450"/>
+<text x="838.0" y="214.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">launches, pads</text>
+<rect x="1060.0" y="274.0" width="230.0" height="50.0" rx="6" fill="#fff8ec" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1175.0" y="302.6" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">NOAA SWPC</text>
+<path d="M820.0,299.0 L1060.0,299.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M831.0,304.5 L820.0,299.0 L831.0,293.5 Z" fill="#3d4450"/>
+<text x="838.0" y="292.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">Kp index, solar flux</text>
+<rect x="1060.0" y="352.0" width="230.0" height="50.0" rx="6" fill="#fff8ec" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1175.0" y="380.6" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">NASA DONKI</text>
+<path d="M820.0,377.0 L1060.0,377.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M831.0,382.5 L820.0,377.0 L831.0,371.5 Z" fill="#3d4450"/>
+<text x="838.0" y="370.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">space-weather events</text>
+<rect x="1060.0" y="430.0" width="230.0" height="50.0" rx="6" fill="#fff8ec" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1175.0" y="458.6" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">Open-Meteo</text>
+<path d="M820.0,455.0 L1060.0,455.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M831.0,460.5 L820.0,455.0 L831.0,449.5 Z" fill="#3d4450"/>
+<text x="838.0" y="448.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">cloud cover at a site</text>
+<rect x="1060.0" y="508.0" width="230.0" height="50.0" rx="6" fill="#fff8ec" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1175.0" y="536.6" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#1f2328">SMTP mail service</text>
+<path d="M820.0,533.0 L1060.0,533.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M1049.0,527.5 L1060.0,533.0 L1049.0,538.5 Z" fill="#3d4450"/>
+<text x="838.0" y="526.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#333">reset, new-address, invitation mail</text>
+<text x="660.0" y="760.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic">Arrowheads show the direction in which information flows.</text>
+</svg>

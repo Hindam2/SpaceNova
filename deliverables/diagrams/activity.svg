@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="850" viewBox="0 0 1240 850"><rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="20.0" y="20.0" width="200.0" height="810.0" rx="0" fill="#ffffff" stroke="#3d4450" stroke-width="1.2"/>
+<rect x="20" y="20" width="200" height="34" fill="#dfe8f3" stroke="#3d4450" stroke-width="1.2"/>
+<text x="120.0" y="42.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1f2328">Observer</text>
+<rect x="220.0" y="20.0" width="280.0" height="810.0" rx="0" fill="#ffffff" stroke="#3d4450" stroke-width="1.2"/>
+<rect x="220" y="20" width="280" height="34" fill="#dfe8f3" stroke="#3d4450" stroke-width="1.2"/>
+<text x="360.0" y="42.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1f2328">Browser (pass list)</text>
+<rect x="500.0" y="20.0" width="280.0" height="810.0" rx="0" fill="#ffffff" stroke="#3d4450" stroke-width="1.2"/>
+<rect x="500" y="20" width="280" height="34" fill="#dfe8f3" stroke="#3d4450" stroke-width="1.2"/>
+<text x="640.0" y="42.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1f2328">API server</text>
+<rect x="780.0" y="20.0" width="440.0" height="810.0" rx="0" fill="#ffffff" stroke="#3d4450" stroke-width="1.2"/>
+<rect x="780" y="20" width="440" height="34" fill="#dfe8f3" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1000.0" y="42.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1f2328">Propagation engine</text>
+<circle cx="120" cy="85" r="10" fill="#222"/>
+<rect x="30.0" y="114.0" width="180.0" height="72.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="120.0" y="137.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Open an object&#x27;s</text>
+<text x="120.0" y="153.9" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">passes, or the</text>
+<text x="120.0" y="170.8" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">dashboard</text>
+<rect x="240.0" y="122.0" width="240.0" height="56.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="360.0" y="145.4" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Ask for the passes of the</text>
+<text x="360.0" y="162.3" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">chosen objects (96 h or 48 h)</text>
+<rect x="525.0" y="122.0" width="230.0" height="56.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="640.0" y="145.4" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Check the role, the rate limit</text>
+<text x="640.0" y="162.3" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">and the request body</text>
+<path d="M640,215 L660,235 L640,255 L620,235 Z" fill="#fff" stroke="#3d4450" stroke-width="1.3"/>
+<rect x="250.0" y="207.0" width="220.0" height="56.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="360.0" y="230.4" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Show &quot;Add an observer</text>
+<text x="360.0" y="247.3" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">location first&quot;</text>
+<circle cx="360" cy="305" r="12" fill="#fff" stroke="#222" stroke-width="1.5"/><circle cx="360" cy="305" r="7" fill="#222"/>
+<rect x="525.0" y="284.0" width="230.0" height="72.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="640.0" y="307.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Read the location, the</text>
+<text x="640.0" y="323.9" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">settings, the element sets and</text>
+<text x="640.0" y="340.8" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">the cloud forecast</text>
+<rect x="975.0" y="292.0" width="220.0" height="56.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1085.0" y="315.5" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Check the freshness band of</text>
+<text x="1085.0" y="332.4" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">the element set</text>
+<path d="M1085,375 L1105,395 L1085,415 L1065,395 Z" fill="#fff" stroke="#3d4450" stroke-width="1.3"/>
+<rect x="795.0" y="442.0" width="150.0" height="56.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="870.0" y="465.5" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Refuse the object</text>
+<text x="870.0" y="482.4" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">and say why</text>
+<rect x="975.0" y="442.0" width="220.0" height="56.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1085.0" y="465.5" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Propagate and find passes</text>
+<text x="1085.0" y="482.4" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">above the minimum elevation</text>
+<rect x="960.0" y="517.0" width="250.0" height="56.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="1085.0" y="540.5" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Classify visibility, estimate the</text>
+<text x="1085.0" y="557.4" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">magnitude, score the pass</text>
+<path d="M1085,605 L1105,625 L1085,645 L1065,625 Z" fill="#fff" stroke="#3d4450" stroke-width="1.3"/>
+<rect x="525.0" y="664.0" width="230.0" height="72.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="640.0" y="687.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Return the passes and the</text>
+<text x="640.0" y="703.9" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">refusals with their source,</text>
+<text x="640.0" y="720.8" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">age and degraded flag</text>
+<rect x="250.0" y="655.0" width="220.0" height="90.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="360.0" y="678.6" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">List the passes in time</text>
+<text x="360.0" y="695.5" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">order with score, visibility</text>
+<text x="360.0" y="712.4" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">and freshness, or say none</text>
+<text x="360.0" y="729.3" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">is visible</text>
+<rect x="30.0" y="680.0" width="180.0" height="40.0" rx="12" fill="#f4f7fb" stroke="#3d4450" stroke-width="1.2"/>
+<text x="120.0" y="703.9" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2328">Read the passes</text>
+<circle cx="120" cy="780" r="12" fill="#fff" stroke="#222" stroke-width="1.5"/><circle cx="120" cy="780" r="7" fill="#222"/>
+<path d="M120.0,95.0 L120.0,114.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M125.5,103.0 L120.0,114.0 L114.5,103.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M210.0,150.0 L240.0,150.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M229.0,144.5 L240.0,150.0 L229.0,155.5" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M480.0,150.0 L525.0,150.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M514.0,144.5 L525.0,150.0 L514.0,155.5" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M640.0,178.0 L640.0,215.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M645.5,204.0 L640.0,215.0 L634.5,204.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M620.0,235.0 L470.0,235.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M481.0,240.5 L470.0,235.0 L481.0,229.5" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<text x="563.0" y="229.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#1f2328">[no observer location]</text>
+<path d="M360.0,263.0 L360.0,293.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M365.5,282.0 L360.0,293.0 L354.5,282.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M640.0,255.0 L640.0,284.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M645.5,273.0 L640.0,284.0 L634.5,273.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<text x="650.0" y="273.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1f2328">[location found]</text>
+<path d="M755.0,320.0 L975.0,320.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M964.0,314.5 L975.0,320.0 L964.0,325.5" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M1085.0,348.0 L1085.0,375.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M1090.5,364.0 L1085.0,375.0 L1079.5,364.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M1065.0,395.0 L870.0,395.0 L870.0,442.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M875.5,431.0 L870.0,442.0 L864.5,431.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<text x="1036.0" y="389.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#1f2328">[expired]</text>
+<path d="M1085.0,415.0 L1085.0,442.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M1090.5,431.0 L1085.0,442.0 L1079.5,431.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<text x="1095.0" y="432.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1f2328">[fresh or stale]</text>
+<path d="M1085.0,498.0 L1085.0,517.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M1090.5,506.0 L1085.0,517.0 L1079.5,506.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M1085.0,573.0 L1085.0,605.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M1090.5,594.0 L1085.0,605.0 L1079.5,594.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M870.0,498.0 L870.0,625.0 L1065.0,625.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M1054.0,619.5 L1065.0,625.0 L1054.0,630.5" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M1085.0,645.0 L1085.0,700.0 L755.0,700.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M766.0,705.5 L755.0,700.0 L766.0,694.5" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M525.0,700.0 L470.0,700.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M481.0,705.5 L470.0,700.0 L481.0,694.5" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M250.0,700.0 L210.0,700.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M221.0,705.5 L210.0,700.0 L221.0,694.5" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<path d="M120.0,720.0 L120.0,768.0" fill="none" stroke="#3d4450" stroke-width="1.2"/>
+<path d="M125.5,757.0 L120.0,768.0 L114.5,757.0" fill="none" stroke="#3d4450" stroke-width="1.3"/>
+<text x="790.0" y="798.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#555" font-style="italic">Done for each chosen object. A stale element set is predicted with a warning and a</text>
+<text x="790.0" y="811.6" font-family="Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#555" font-style="italic">score penalty; with no cloud data the score uses darkness alone.</text>
+</svg>

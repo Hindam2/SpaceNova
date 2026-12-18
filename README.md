@@ -34,7 +34,7 @@ explains how to add a module and the one pattern every module follows.
 
 ### Signing in
 
-Accounts are real: a new address has to be confirmed, and every seeded account has the
+Accounts are real: a new account works at once, and every seeded account has the
 password in `SEED_PASSWORD`, except the shared administrator `admin@gmail.com`, whose
 password is `Admin123`. While `npm run dev` is running, four buttons on the sign-in
 screen enter directly as each role.
