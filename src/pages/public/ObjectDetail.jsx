@@ -25,15 +25,6 @@ import {
   compass, dateShort, dateTime, deg, duration, hz, km, latLon, mag, num, percent, timeShort,
 } from '../../lib/format.js';
 
-/** The line under the name. Facts the catalogue does not hold are left out, never shown as "null". */
-function describe(row) {
-  const who = row.operator ? `${row.categoryLabel} operated by ${row.operator}.` : `${row.categoryLabel}.`;
-  if (!row.launchDate && !row.country) return who;
-  const when = row.launchDate ? ` ${dateShort(row.launchDate)}` : '';
-  const where = row.country ? ` from the ${row.country} registry` : '';
-  return `${who} Launched${when}${where}.`;
-}
-
 export default function ObjectDetail() {
   const { objectId } = useParams();
   const navigate = useNavigate();
@@ -111,7 +102,9 @@ export default function ObjectDetail() {
             ]}
           />
         }
-        description={describe(row)}
+        description={`${row.categoryLabel} operated by ${row.operator}. Launched ${dateShort(
+          row.launchDate,
+        )} from the ${row.country} registry.`}
         meta={
           <>
             <OrbitBadge orbitClass={row.orbitClass} />
