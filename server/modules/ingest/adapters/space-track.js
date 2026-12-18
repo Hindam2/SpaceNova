@@ -71,9 +71,17 @@ export default {
     return rows;
   },
 
-  /** Element sets only: Space-Track is asked about catalog objects, so it never adds one. */
+  /**
+   * Element sets, plus the country and launch date the catalog leaves empty. Space-Track is asked
+   * about catalog objects, so it never adds one; the store fills only fields nobody has set.
+   */
   normalise(rows, { source, retrievedAt }) {
     return {
+      objectDetails: rows.map((row) => ({
+        noradId: Number(row.NORAD_CAT_ID),
+        country: row.COUNTRY_CODE || null,
+        launchDate: row.LAUNCH_DATE || null,
+      })),
       elementSets: rows.map(({ TLE_LINE1: line1, TLE_LINE2: line2 }) => {
         const { intlDes, ...orbit } = parseTle(line1, line2);
         return {
