@@ -56,8 +56,9 @@ export function planLaunch(analysis) {
   const stages = failsAt === -1 ? all : all.slice(0, failsAt);
 
   if (!stages.length || !(analysis.liftoffTwr > 1)) {
-    const why = !stages.length
-      ? `Stage ${all[0].number} cannot produce thrust`
+    const why =
+      !stages.length && !(all[0].burnTimeS > 0 && all[0].thrustN > 0)
+        ? `Stage ${all[0].number} cannot produce thrust`
       : 'Thrust is lower than the weight: the vehicle cannot lift off';
     return {
       outcome: 'pad',
@@ -66,9 +67,9 @@ export function planLaunch(analysis) {
       stages: all.slice(0, 1),
       phases: [],
       events: [
-        { t: 0, label: 'Ignition' },
-        { t: 1, label: why },
-        { t: STRAIN_S, label: 'Vehicle destroyed on the pad' },
+        { t: 0, code: 'IGNITION', label: 'Ignition' },
+        { t: 1, code: 'NO LIFT', label: why },
+        { t: STRAIN_S, code: 'ANOMALY', label: 'Vehicle destroyed on the pad' },
       ],
       explodeAt: STRAIN_S,
       durationS: STRAIN_S + WRECK_S,
@@ -78,17 +79,18 @@ export function planLaunch(analysis) {
   const failing = failsAt === -1 ? null : all[failsAt];
 
   const phases = [];
-  const events = [{ t: 0, label: 'Ignition and lift-off' }];
+  const events = [{ t: 0, code: 'LIFTOFF', label: 'Ignition and lift-off' }];
   let t = 0;
   stages.forEach((stage, index) => {
     phases.push({ stage, index, start: t, end: t + stage.burnTimeS });
     t += stage.burnTimeS;
     const last = index === stages.length - 1;
-    events.push({ t, label: last && !failing ? 'Final engine cut-off' : `Stage ${stage.number} burnout` });
+    const cutoff = index === 0 ? 'MECO' : last && !failing ? 'SECO' : `S${stage.number} CUTOFF`;
+    events.push({ t, code: cutoff, label: last && !failing ? 'Final engine cut-off' : `Stage ${stage.number} burnout` });
     if (!last) {
-      events.push({ t: t + 1, label: `Stage ${stage.number} separation` });
+      events.push({ t: t + 1, code: 'STAGE SEP', label: `Stage ${stage.number} separation` });
       t += COAST_S;
-      events.push({ t, label: `Stage ${stages[index + 1].number} ignition` });
+      events.push({ t, code: `S${stages[index + 1].number} IGNITION`, label: `Stage ${stages[index + 1].number} ignition` });
     }
   });
   const burnEnd = t;
@@ -97,16 +99,16 @@ export function planLaunch(analysis) {
   const fairingAt =
     stages.length > 1 ? phases[1].start + Math.min(15, phases[1].stage.burnTimeS / 3) : burnEnd * 0.7;
   if (analysis.payloadParts?.some((p) => p.kind === 'payload')) {
-    events.push({ t: fairingAt, label: 'Fairing separation' });
+    events.push({ t: fairingAt, code: 'FAIRING', label: 'Fairing separation' });
   }
   const maxQ = Math.min(70, stages[0].burnTimeS * 0.45);
-  events.push({ t: maxQ, label: 'Maximum aerodynamic pressure' });
+  events.push({ t: maxQ, code: 'MAX-Q', label: 'Maximum aerodynamic pressure' });
 
   if (failing) {
     // The broken stage never lights: the stack breaks up where it should have.
     const breakAt = burnEnd + 1;
     const why = `Stage ${failing.number} fails to ignite`;
-    events.push({ t: breakAt, label: `${why}: vehicle breaks up` });
+    events.push({ t: breakAt, code: 'ANOMALY', label: `${why}: vehicle breaks up` });
     events.sort((a, b) => a.t - b.t);
     return {
       outcome: 'breakup',
@@ -127,9 +129,10 @@ export function planLaunch(analysis) {
   const impactAt = burnEnd + FALL_S;
   events.push({
     t: burnEnd + 2,
+    code: orbital ? 'ORBIT' : 'NO ORBIT',
     label: orbital ? `Orbit reached: ${analysis.best.label}` : 'Falls short of orbit',
   });
-  if (!orbital) events.push({ t: impactAt, label: 'Impact: vehicle destroyed' });
+  if (!orbital) events.push({ t: impactAt, code: 'IMPACT', label: 'Impact: vehicle destroyed' });
   events.sort((a, b) => a.t - b.t);
 
   return {
