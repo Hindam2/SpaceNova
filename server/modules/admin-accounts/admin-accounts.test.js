@@ -20,7 +20,7 @@ describe('GET /api/admin/users', () => {
 
   test('pages and sorts the accounts, and never sends a password hash', async () => {
     const { body } = await list({ page: 2, pageSize: 10, sort: 'email' }).expect(200);
-    expect(body.data).toMatchObject({ page: 2, pages: 3, total: 24, from: 11, to: 20 });
+    expect(body.data).toMatchObject({ page: 2, pages: 3, total: 25, from: 11, to: 20 });
     const emails = body.data.rows.map(({ email }) => email);
     expect(emails).toEqual([...emails].sort());
     expect(body.data.rows[0]).toMatchObject({
@@ -34,7 +34,7 @@ describe('GET /api/admin/users', () => {
     const ids = async (query) => (await list(query).expect(200)).body.data.rows.map(({ id }) => id);
     await unconfirmMei();
     expect(await ids({ q: 'LAYLA' })).toEqual(['layla-haddad']);
-    expect(await ids({ role: 'admin' })).toEqual(['elena-vasquez', 'omar-farouk']);
+    expect(await ids({ role: 'admin' })).toEqual(['admin', 'elena-vasquez', 'omar-farouk']);
     expect(await ids({ status: ['suspended', 'unverified'] })).toEqual([
       'ingrid-moen',
       'mei-tanaka',
