@@ -121,6 +121,10 @@ export const registerBody = Joi.object({
   confirmPassword: rules.confirmPassword.required(),
   // The browser fills this in, so a name Intl does not know must not stop anybody from signing up.
   timezone: rules.timezone.failover('UTC'),
+  // Only an Administrator can make another Administrator (Accounts page), never sign-up.
+  role: Joi.string().valid('user', 'researcher', 'engineer').default('user').messages({
+    'any.only': 'Choose Observer, Researcher or Engineer.',
+  }),
   acceptedTerms: Joi.boolean().strict().valid(true).required().messages({
     'any.only': 'Accept the terms to continue.',
   }),

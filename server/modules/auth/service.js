@@ -98,12 +98,13 @@ export async function currentUser(userId) {
   return { data: userId ? await publicUser(userId) : null, meta: META };
 }
 
-/** Create an Observer who can sign in at once: sign-up asks for no confirmation code. */
-export async function register({ name, email, password, timezone }) {
+/** Create an Observer, Researcher or Engineer who can sign in at once: sign-up asks for no confirmation code. */
+export async function register({ name, email, password, timezone, role }) {
   const user = new User({
     name,
     email,
     timezone,
+    role,
     passwordHash: await hashPassword(password),
     status: 'active',
     emailVerified: true,

@@ -2,12 +2,16 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, UserPlus } from 'lucide-react';
 import { Button } from '../../components/ui/primitives.jsx';
-import { Checkbox, Field, FormError, Input } from '../../components/ui/form.jsx';
+import { Checkbox, Field, FormError, Input, Select } from '../../components/ui/form.jsx';
 import { Banner } from '../../components/ui/feedback.jsx';
 import { Meter } from '../../components/ui/panel.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAction } from '../../hooks/useApi.js';
 import { auth } from '../../api/index.js';
+import { ROLES } from '../../mock/people.js';
+
+/** The roles sign-up offers. Administrator is given only by another Administrator. */
+const SIGN_UP_ROLES = ['user', 'researcher', 'engineer'];
 
 /** Simple strength indicator. The server validates independently. */
 function strengthOf(password) {
@@ -29,6 +33,7 @@ export default function Register() {
     email: '',
     password: '',
     confirmPassword: '',
+    role: 'user',
     acceptedTerms: false,
   });
 
@@ -55,8 +60,8 @@ export default function Register() {
       <header className="space-y-1.5">
         <h1 className="text-2xl leading-[1.1] text-ink">Create an account</h1>
         <p className="text-sm text-ink-dim">
-          New accounts are Observers. The Researcher and Engineer roles are requested afterwards and
-          approved by an administrator.
+          Choose to join as an Observer, a Researcher or an Engineer. Only an administrator can give the
+          Administrator role.
         </p>
       </header>
 
@@ -129,6 +134,27 @@ export default function Register() {
               ) : undefined
             }
           />
+        </Field>
+
+        <Field
+          label="Role"
+          htmlFor="role"
+          error={action.fieldErrors?.role}
+          hint={ROLES[form.role].description}
+          required
+        >
+          <Select
+            id="role"
+            value={form.role}
+            onChange={(e) => set('role')(e.target.value)}
+            invalid={!!action.fieldErrors?.role}
+          >
+            {SIGN_UP_ROLES.map((key) => (
+              <option key={key} value={key}>
+                {ROLES[key].label}
+              </option>
+            ))}
+          </Select>
         </Field>
 
         <Field error={action.fieldErrors?.acceptedTerms}>

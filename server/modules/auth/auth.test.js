@@ -61,11 +61,18 @@ describe('registration', () => {
     expect(passwordHash).toMatch(/^\$2b\$12\$/);
   });
 
-  test('does not take a role from the request', async () => {
+  test.each(['researcher', 'engineer'])('lets a new account choose the %s role', async (role) => {
+    const email = `${role}@example.org`;
+    const { body } = await register({ ...newAccount(email), role }).expect(201);
+    expect(body.data.user.role).toBe(role);
+    expect((await User.findOne({ email })).role).toBe(role);
+  });
+
+  test('never makes an Administrator', async () => {
     const { body } = await register({ ...newAccount('boss@example.org'), role: 'admin' }).expect(
-      400,
+      422,
     );
-    expect(body.error.message).toContain('role');
+    expect(body.error.fields.role).toBe('Choose Observer, Researcher or Engineer.');
     expect(await User.exists({ email: 'boss@example.org' })).toBeNull();
   });
 
