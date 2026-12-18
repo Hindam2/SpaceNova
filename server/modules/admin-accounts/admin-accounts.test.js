@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { AuditEntry } from '../../lib/audit.js';
 import { api, signIn } from '../../test/helpers.js';
 import { User } from '../auth/schema.js';
+import { promoteTeamAdmin } from './service.js';
 
 const ADMIN = 'omar-farouk';
 const list = (query = {}) => api.get('/api/admin/users').query(query).set('X-Dev-User', ADMIN);
@@ -104,5 +105,23 @@ describe('PATCH /api/admin/users/:id', () => {
       role: 'engineer',
       status: 'active',
     });
+  });
+});
+
+describe('promoteTeamAdmin', () => {
+  const role = async () => (await User.findById('admin')).role;
+
+  test('makes the existing team account an Admin once, with an audit entry', async () => {
+    await User.updateOne({ _id: 'admin' }, { role: 'user', createdAt: new Date('2026-12-18') });
+    await promoteTeamAdmin();
+    await promoteTeamAdmin();
+    expect(await role()).toBe('admin');
+    expect(await AuditEntry.countDocuments({ targetRef: 'admin', action: 'user.role' })).toBe(1);
+  });
+
+  test('leaves an account made later with the same address alone', async () => {
+    await User.updateOne({ _id: 'admin' }, { role: 'user', createdAt: new Date('2026-12-19') });
+    await promoteTeamAdmin();
+    expect(await role()).toBe('user');
   });
 });

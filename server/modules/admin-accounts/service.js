@@ -25,6 +25,29 @@ export async function listUsers({ q, role, status, sort, direction, ...page }) {
   return { data: { ...found, rows: found.rows.map(toRow) }, meta: META };
 }
 
+/**
+ * Make the team's account an Admin when the server starts: the live site has no Admin to do it.
+ * Only the account that existed by then counts, so nobody can sign up with the address later and gain the role.
+ * shortcut: a demotion of this account is undone at the next start, remove this once it is an Admin.
+ */
+export async function promoteTeamAdmin() {
+  const user = await User.findOneAndUpdate(
+    {
+      email: 'admin@gmail.com',
+      role: { $ne: 'admin' },
+      createdAt: { $lt: new Date('2026-12-18T11:35:23Z') },
+    },
+    { role: 'admin' },
+  );
+  if (!user) return;
+  await writeAudit({
+    actorId: user.id,
+    action: 'user.role',
+    targetRef: user.id,
+    detail: `Role changed from ${user.role} to admin when the server started.`,
+  });
+}
+
 /** Change a role or suspend and reinstate an account, with an audit entry for each change. */
 export async function updateUser(actorId, userId, { role, status }) {
   // This also means an active administrator always remains.
